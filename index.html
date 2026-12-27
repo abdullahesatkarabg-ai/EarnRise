@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>EarnRise.Sim</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Giriş Ekranı -->
+    <div id="lobby-screen" class="card lobby-card">
+      <div class="brand-mark">ER</div>
+      <h1>EarnRise<span>.Sim</span></h1>
+      <p class="subtitle">Küresel Kariyer, Yaşam ve Girişimcilik Simülasyonu</p>
+
+      <div id="auth-section">
+        <button id="btn-google-login" class="btn google">Google ile Giriş Yap</button>
+      </div>
+
+      <div id="menu-section" class="hidden">
+        <div class="user-bar">
+          <span id="user-display">Oyuncu</span>
+          <button id="btn-logout" class="btn-link">Çıkış</button>
+        </div>
+
+        <input type="text" id="player-name" placeholder="Oyun içi adın..." maxlength="16">
+        <button id="btn-single" class="btn primary">Tek Oyunculu Başla</button>
+
+        <div class="divider"><span>VEYA ÇOK OYUNCULU</span></div>
+
+        <button id="btn-create-room" class="btn secondary">Yeni Oda Kur</button>
+        <div class="join-box">
+          <input type="text" id="room-code-input" placeholder="Oda kodu" maxlength="6">
+          <button id="btn-join-room" class="btn accent">Katıl</button>
+        </div>
+      </div>
+
+      <p id="error-msg" class="error"></p>
+    </div>
+
+    <!-- Ana Oyun Ekranı -->
+    <div id="game-screen" class="app-shell hidden">
+      <div class="app-header">
+        <div class="header-identity">
+          <div class="avatar-pill" id="header-avatar">ER</div>
+          <div>
+            <strong id="welcome-text">Oyuncu</strong>
+            <div class="header-sub">
+              <span id="display-country" class="country-badge">🌍 Türkiye</span>
+              <span id="display-rank" class="rank-badge">Girişimci Adayı</span>
+            </div>
+          </div>
+        </div>
+        <div class="header-right">
+          <span id="display-room" class="room-badge hidden">Oda: ----</span>
+          <button id="btn-leave" class="btn-link">Çıkış</button>
+        </div>
+      </div>
+
+      <div id="jail-banner" class="jail-banner hidden">
+        🔒 <strong>HAPİSTESİN!</strong> Tahliyeye: <span id="jail-timer">00:00</span>
+      </div>
+
+      <div class="app-body">
+        <div id="toast-msg" class="toast-msg"></div>
+
+        <!-- 1. ÖZET -->
+        <div id="tab-home" class="tab-content">
+          <div class="stats-grid">
+            <div class="stat-box big">
+              <small>Nakit Bakiye</small>
+              <strong id="stat-cash" class="money">1.000 TL</strong>
+            </div>
+            <div class="stat-box big">
+              <small>Pasif Gelir / sn</small>
+              <strong id="stat-passive" class="gold">0 TL</strong>
+            </div>
+            <div class="stat-box">
+              <small>Kredi Borcu</small>
+              <strong id="stat-debt" class="debt">0 TL</strong>
+            </div>
+            <div class="stat-box">
+              <small>Kredi Süresi</small>
+              <strong id="stat-timer">--:--</strong>
+            </div>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-card">
+              <small>📈 Canlı Piyasa</small>
+              <div id="summary-market" class="info-val">Yükleniyor...</div>
+            </div>
+            <div class="info-card">
+              <small>💼 Meslek</small>
+              <div id="summary-job" class="info-val">Başlangıç</div>
+            </div>
+            <div class="info-card">
+              <small>🎓 Eğitim Durumu</small>
+              <div id="summary-edu" class="info-val">Diploma yok</div>
+            </div>
+            <div class="info-card">
+              <small>💍 İlişki Durumu</small>
+              <div id="summary-rel" class="info-val">Bekâr</div>
+            </div>
+          </div>
+
+          <div id="room-players" class="players-box"></div>
+
+          <div class="feed-card">
+            <div class="feed-title">Son Gelişmeler</div>
+            <div id="activity-feed" class="feed-list">Henüz kayıt yok.</div>
+          </div>
+        </div>
+
+        <!-- 2. İŞ / EĞİTİM -->
+        <div id="tab-career" class="tab-content hidden">
+          <div class="sub-tabs">
+            <button class="sub-tab-btn active" data-sub="sub-jobs" data-group="career">Meslekler</button>
+            <button class="sub-tab-btn" data-sub="sub-edu" data-group="career">Üniversite</button>
+          </div>
+
+          <div id="sub-jobs" class="sub-content" data-group="career">
+            <div class="work-panel">
+              <p id="current-job-text" class="mini-info">Aktif iş: Başlangıç</p>
+              <button id="btn-work" class="btn primary work-btn">💼 Çalış (+250 TL)</button>
+            </div>
+            <div id="job-list" class="item-list"></div>
+          </div>
+
+          <div id="sub-edu" class="sub-content hidden" data-group="career">
+            <div id="edu-progress-box" class="edu-progress hidden"></div>
+            <div id="edu-list" class="item-list"></div>
+          </div>
+        </div>
+
+        <!-- 3. İŞLETMELER -->
+        <div id="tab-biz" class="tab-content hidden">
+          <h4 class="section-title" style="margin-top:0;">🏭 İşletme, Fabrika & Havalimanı</h4>
+          <div id="biz-list" class="item-list"></div>
+        </div>
+
+        <!-- 4. DIŞ TİCARET -->
+        <div id="tab-world" class="tab-content hidden">
+          <input type="text" id="country-search" placeholder="Ülke ara (ör. Almanya, ABD, Japonya)...">
+          <div id="country-list" class="item-list"></div>
+        </div>
+
+        <!-- 5. BANKA -->
+        <div id="tab-bank" class="tab-content hidden">
+          <div class="bank-card">
+            <small class="mini-info">Çekmek istediğin kredi tutarını belirle</small>
+            <div id="loan-limit-info" class="meta-limit">Maks. limit (mesleğine göre): 50.000 TL</div>
+            <div id="loan-slider-value" class="slider-value">20.000 TL</div>
+            <input type="range" id="loan-slider" min="10000" max="50000" step="10000" value="20000">
+            <div class="slider-labels">
+              <span>10.000 TL</span>
+              <span id="loan-max-label">50.000 TL</span>
+            </div>
+            <button id="btn-request-loan" class="btn secondary">Kredi Çek</button>
+          </div>
+
+          <button id="btn-pay-debt" class="btn primary hidden" style="margin-bottom: 12px;">Borcu Kapat</button>
+
+          <div class="bank-warning-box">
+            <strong>Kredi & Borç Durumu</strong>
+            <div id="bank-debt-detail" class="meta" style="margin-top:6px;">Aktif borcun yok.</div>
+            <div class="warn-line">⚠️ Kredi vadesi <strong>5 dakikadır</strong>. Süre dolduğunda ödeme yapılmazsa önce nakit/varlık haczi uygulanır; yeterli bakiye yoksa borç tutarına göre <strong>20 ila 60 dakika hapis cezası</strong> verilir.</div>
+          </div>
+
+          <p id="bank-msg" class="error"></p>
+        </div>
+
+        <!-- 6. BORSA -->
+        <div id="tab-market" class="tab-content hidden">
+          <p class="mini-info">Fiyatlar her <strong>10 saniyede bir</strong> güncellenir. Sonraki: <span id="market-tick">10</span>s</p>
+          <div class="sub-tabs">
+            <button class="sub-tab-btn active" data-sub="sub-stocks" data-group="market">Hisse & Emtia</button>
+            <button class="sub-tab-btn" data-sub="sub-crypto" data-group="market">Kripto Para</button>
+          </div>
+
+          <div id="sub-stocks" class="sub-content" data-group="market">
+            <div id="stock-list" class="item-list"></div>
+          </div>
+          <div id="sub-crypto" class="sub-content hidden" data-group="market">
+            <div id="crypto-list" class="item-list"></div>
+          </div>
+        </div>
+
+        <!-- 7. GALERİ & EMLAK -->
+        <div id="tab-assets" class="tab-content hidden">
+          <div class="sub-tabs">
+            <button class="sub-tab-btn active" data-sub="sub-cars" data-group="assets">Oto Galeri</button>
+            <button class="sub-tab-btn" data-sub="sub-houses" data-group="assets">Emlak</button>
+          </div>
+
+          <div id="sub-cars" class="sub-content" data-group="assets">
+            <div id="car-list" class="item-list"></div>
+          </div>
+          <div id="sub-houses" class="sub-content hidden" data-group="assets">
+            <div id="house-list" class="item-list"></div>
+          </div>
+        </div>
+
+        <!-- 8. AİLE & İLİŞKİ VİTRİNİ -->
+        <div id="tab-family" class="tab-content hidden">
+          <div class="romance-stage" id="romance-stage">
+            <div class="stage-badge" id="rel-stage-badge">Aşama 1/4 • Tanışma</div>
+            <div class="couple-visual">
+              <div class="person-card">
+                <div class="person-avatar">🧑🏻</div>
+                <strong id="rel-player-name">Sen</strong>
+              </div>
+              <div class="heart-bridge" id="rel-heart-bridge">✨</div>
+              <div class="person-card">
+                <div class="person-avatar" id="partner-avatar">🤍</div>
+                <strong id="partner-name">Aday Yok</strong>
+              </div>
+            </div>
+
+            <div class="meters-grid">
+              <div class="meter-box">
+                <small>Romantizm</small>
+                <div class="meter-bar"><div id="bar-romance" style="width:0%"></div></div>
+                <span id="val-romance">0%</span>
+              </div>
+              <div class="meter-box">
+                <small>Güven & Bağ</small>
+                <div class="meter-bar gold-bar"><div id="bar-trust" style="width:0%"></div></div>
+                <span id="val-trust">0%</span>
+              </div>
+            </div>
+
+            <p id="family-status" class="mini-info" style="margin-top:10px;">Durum: Bekâr • Yüzük: Yok • Çocuk: 0</p>
+          </div>
+
+          <div class="section-title">1. Partner Seç & Tanış</div>
+          <div id="partner-list" class="item-list"></div>
+
+          <div class="section-title">2. Yüzük & Nişan</div>
+          <div id="ring-list" class="item-list"></div>
+
+          <div class="section-title">3. Hediyeler</div>
+          <div id="gift-list" class="item-list"></div>
+
+          <div class="section-title">4. Romantik Tatiller</div>
+          <div id="trip-list" class="item-list"></div>
+
+          <div class="section-title">5. Düğün & Aile</div>
+          <div class="loan-buttons">
+            <button id="btn-marry-simple" class="btn secondary">🏛️ Nikah Yap (Yüzük Gerekir)</button>
+            <button id="btn-marry-garden" class="btn primary">🌿 Kır Düğünü Yap (Yüzük Gerekir)</button>
+            <button id="btn-child" class="btn accent hidden">👶 Çocuk Sahibi Ol (5.000 TL)</button>
+            <button id="btn-divorce" class="btn danger hidden">Ayrıl / Boşan</button>
+          </div>
+          <p id="family-msg" class="error"></p>
+        </div>
+
+        <!-- 9. KAHVEHANE -->
+        <div id="tab-table" class="tab-content hidden">
+          <div class="bank-card">
+            <h4 class="section-title" style="text-align:center; margin-top:0;">☕ Kahvehane Zar Salonları</h4>
+
+            <div class="game-tabs">
+              <button type="button" class="sub-tab-btn active cafe-game-btn" data-game="single_dice">Tek Zar</button>
+              <button type="button" class="sub-tab-btn cafe-game-btn" data-game="double_dice">Çift Zar</button>
+              <button type="button" class="sub-tab-btn cafe-game-btn" data-game="over_under">7 Altı / Üstü</button>
+            </div>
+            <p id="cafe-game-desc" class="mini-info">Tek Zar Düellosu: Büyük atan 2x kazanır.</p>
+
+            <div id="dice-mode-select" class="sub-tabs hidden" style="margin-bottom: 10px;">
+              <button id="btn-mode-ai" class="sub-tab-btn active">Yapay Zeka ile</button>
+              <button id="btn-mode-pvp" class="sub-tab-btn">Çok Oyunculu (Gizli)</button>
+            </div>
+
+            <div id="ou-choice-box" class="sub-tabs hidden" style="margin-bottom: 10px;">
+              <button type="button" class="sub-tab-btn active" data-ou="under">7 Altı (2x)</button>
+              <button type="button" class="sub-tab-btn" data-ou="over">7 Üstü (2x)</button>
+            </div>
+
+            <div class="dice-arena">
+              <div class="dice-side">
+                <small id="dice-left-label">Sen</small>
+                <div class="dice-row" id="dice-left-row">
+                  <div class="dice-cube" data-face="1"></div>
+                </div>
+              </div>
+              <div class="dice-vs">VS</div>
+              <div class="dice-side">
+                <small id="dice-right-label">Kahveci</small>
+                <div class="dice-row" id="dice-right-row">
+                  <div class="dice-cube" data-face="1"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="dice-status" class="players-box" style="margin: 10px 0;">
+              Bahis tutarını seçip masaya otur.
+            </div>
+
+            <div class="bet-presets">
+              <button type="button" class="btn small secondary bet-preset" data-bet="1000">1.000 TL</button>
+              <button type="button" class="btn small secondary bet-preset" data-bet="5000">5.000 TL</button>
+              <button type="button" class="btn small secondary bet-preset" data-bet="10000">10.000 TL</button>
+              <button type="button" class="btn small secondary bet-preset" data-bet="50000">50.000 TL</button>
+            </div>
+
+            <input type="text" id="bet-amount" value="10000" placeholder="Bahis tutarı (TL)">
+            <div class="modal-actions">
+              <button id="btn-dice-join" class="btn secondary">Bahis Yatır</button>
+              <button id="btn-dice-roll" class="btn primary">🎲 Zar At</button>
+            </div>
+          </div>
+          <p id="table-msg" class="error"></p>
+        </div>
+      </div>
+
+      <!-- Tek Menü Çubuğu -->
+      <div class="nav-wrapper">
+        <button type="button" id="nav-prev" class="nav-arrow" aria-label="Sola kaydır">‹</button>
+        <div class="bottom-nav" id="bottom-nav">
+          <button class="tab-btn active" data-tab="tab-home">Özet</button>
+          <button class="tab-btn" data-tab="tab-career">İş/Eğitim</button>
+          <button class="tab-btn" data-tab="tab-biz">İşletmeler</button>
+          <button class="tab-btn" data-tab="tab-world">Dış Ticaret</button>
+          <button class="tab-btn" data-tab="tab-bank">Banka</button>
+          <button class="tab-btn" data-tab="tab-market">Borsa</button>
+          <button class="tab-btn" data-tab="tab-assets">Galeri/Emlak</button>
+          <button class="tab-btn" data-tab="tab-family">Aile</button>
+          <button class="tab-btn" data-tab="tab-table">Kahvehane</button>
+        </div>
+        <button type="button" id="nav-next" class="nav-arrow" aria-label="Sağa kaydır">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kredi Sözleşmesi Modal -->
+  <div id="loan-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>Kredi Sözleşmesi</h3>
+      <p id="loan-modal-text" class="mini-info"></p>
+      <div class="modal-actions">
+        <button id="btn-loan-cancel" class="btn secondary">Vazgeç</button>
+        <button id="btn-loan-confirm" class="btn primary">Tamam, Onaylıyorum</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
