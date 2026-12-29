@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EarnRises Simulator — Üniversite, İşler & Telefon</title>
+  <title>EarnRises Simulator — Sekmeli Tam Sürüm</title>
   <style>
     :root {
       --bg: #0c1220;
@@ -20,13 +20,21 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; }
-    .container { max-width: 1300px; margin: 0 auto; display: grid; gap: 16px; }
+    .container { max-width: 1340px; margin: 0 auto; display: grid; gap: 16px; }
     .topbar {
       display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
       background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px;
     }
     .stats { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .pill { background: var(--card); border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-size: 14px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--card); color: var(--text); border-color: var(--info); }
+    .tab-panel { display: none; gap: 16px; }
+    .tab-panel.active { display: grid; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
     h2 { margin: 0 0 12px; font-size: 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -42,7 +50,7 @@
     button.primary { background: var(--accent); color: #052e16; border: none; }
     button.phone-btn { background: linear-gradient(135deg, #2563eb, #06b6d4); color: #fff; border: none; }
     button.purple { background: var(--purple); color: #fff; border: none; }
-    .list { display: grid; gap: 10px; }
+    .list { display: grid; gap: 10px; max-height: 520px; overflow: auto; padding-right: 4px; }
     .item {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -51,7 +59,7 @@
     .up { color: var(--accent); font-weight: 700; }
     .down { color: var(--danger); font-weight: 700; }
     .gold { color: var(--gold); font-weight: 700; }
-    .log { max-height: 170px; overflow: auto; display: grid; gap: 6px; font-size: 13px; }
+    .log { max-height: 220px; overflow: auto; display: grid; gap: 6px; font-size: 13px; }
     .log div { background: var(--card); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); }
     .rozetler { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .rozet { font-size: 12px; padding: 4px 9px; border-radius: 999px; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d; }
@@ -90,7 +98,7 @@
       <div>
         <strong>EarnRises Simulator</strong>
         <div class="muted">
-          Oda: <span id="odaEtiket">ODA-101</span> • Oyuncu: <span id="oyuncuEtiket">-</span> •
+          Oda: <span id="odaEtiket">ODA-101</span> • Oyuncu: <strong id="oyuncuEtiket">-</strong> •
           Meslek: <strong id="meslekEtiket">Stajyer</strong> • Telefon: <span id="aktifTelefonEtiket">Yok</span>
         </div>
         <div class="rozetler" id="rozetKutusu"></div>
@@ -108,58 +116,80 @@
       </div>
     </div>
 
-    <div class="grid-2">
-      <!-- Üniversite & Bölüm Harcı -->
-      <div class="panel">
-        <h2><span>Üniversite & Fakülteler</span><span class="badge">Harçlı Eğitim</span></h2>
-        <div class="muted" style="margin-bottom:8px;">Bölüm okumak için harç öde, eğitim süresi bitince diplomayı al ve o kategorideki işlere gir.</div>
-        <div class="list" id="uniListe"></div>
-      </div>
-
-      <!-- İş Kategorileri -->
-      <div class="panel">
-        <h2><span>İş Kategorileri</span><span class="badge">Diploma Şartlı</span></h2>
-        <div class="list" id="isListe"></div>
-      </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="genel" onclick="sekmeAc('genel')">📊 Genel & Piyasalar</button>
+      <button class="tab-btn" data-tab="kariyer" onclick="sekmeAc('kariyer')">🎓 Üniversite & İşler</button>
+      <button class="tab-btn" data-tab="magaza" onclick="sekmeAc('magaza')">🛍️ Galeri, Emlak & Teknoloji</button>
+      <button class="tab-btn" data-tab="coklu" onclick="sekmeAc('coklu')">👥 Çok Oyunculu & Transfer</button>
     </div>
 
-    <div class="grid-2">
+    <!-- SEKME 1: GENEL & PİYASALAR -->
+    <div class="tab-panel active" id="tab-genel">
       <div class="panel">
-        <h2><span>Canlı Borsa</span><span class="badge" id="borsaSayac">10s</span></h2>
+        <h2><span>Canlı Borsa (12 Varlık)</span><span class="badge" id="borsaSayac">10s</span></h2>
         <div class="list" id="borsaListe"></div>
       </div>
-
-      <div class="panel">
-        <h2><span>Hızlı Transfer & Kayıt</span><span class="badge">Kalıcı Oda</span></h2>
-        <div class="row">
-          <select id="aliciSec"></select>
-          <input id="transferMiktar" type="number" min="1" placeholder="Tutar (₺)" style="width:140px;" />
-          <button class="primary" onclick="paraGonder()">Gönder</button>
+      <div class="grid-2">
+        <div class="panel">
+          <h2><span>Yatırımlık Eşyalar</span><span class="badge">10s Piyasa</span></h2>
+          <div class="list" id="yatirimListe"></div>
         </div>
-        <div class="log" id="islemGecmisi"></div>
+        <div class="panel">
+          <h2><span>Son İşlem Kayıtları</span><span class="badge">Kalıcı Oda</span></h2>
+          <div class="log" id="islemGecmisi"></div>
+        </div>
       </div>
     </div>
 
-    <div class="grid-2">
+    <!-- SEKME 2: ÜNİVERSİTE & İŞLER -->
+    <div class="tab-panel" id="tab-kariyer">
+      <div class="grid-2">
+        <div class="panel">
+          <h2><span>Üniversiteler & Fakülteler</span><span class="badge">Yüksek Harçlı</span></h2>
+          <div class="list" id="uniListe"></div>
+        </div>
+        <div class="panel">
+          <h2><span>İş Kategorileri</span><span class="badge">Diploma Şartlı</span></h2>
+          <div class="list" id="isListe"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEKME 3: GALERİ, EMLAK & TEKNOLOJİ -->
+    <div class="tab-panel" id="tab-magaza">
       <div class="panel">
-        <h2><span>Elektronik Mağazası</span><span class="badge">Telefon & PC</span></h2>
-        <div class="list" id="elektronikListe"></div>
+        <h2><span>Oto Galeri (12 Araç)</span><span class="badge" id="galeriSayac">10s</span></h2>
+        <div class="list" id="galeriListe"></div>
       </div>
-
-      <div class="panel">
-        <h2><span>Yatırımlık Eşyalar</span><span class="badge">10s Piyasa</span></h2>
-        <div class="list" id="yatirimListe"></div>
+      <div class="grid-2">
+        <div class="panel">
+          <h2><span>Elektronik & Üst Seri Telefonlar</span><span class="badge">Telefon & PC</span></h2>
+          <div class="list" id="elektronikListe"></div>
+        </div>
+        <div class="panel">
+          <h2><span>Emlak Piyasası</span><span class="badge">Kira Getirili</span></h2>
+          <div class="list" id="emlakListe"></div>
+        </div>
       </div>
     </div>
 
-    <div class="panel">
-      <h2><span>Oto Galeri</span><span class="badge" id="galeriSayac">10s</span></h2>
-      <div class="list" id="galeriListe"></div>
-    </div>
-
-    <div class="panel">
-      <h2><span>Emlak Piyasası</span><span class="badge">Kira Getirili</span></h2>
-      <div class="list" id="emlakListe"></div>
+    <!-- SEKME 4: ÇOK OYUNCULU & TRANSFER -->
+    <div class="tab-panel" id="tab-coklu">
+      <div class="grid-2">
+        <div class="panel">
+          <h2><span>Hızlı Transfer</span><span class="badge">Oda İçi</span></h2>
+          <div class="row">
+            <select id="aliciSec"></select>
+            <input id="transferMiktar" type="number" min="1" placeholder="Tutar (₺)" style="width:150px;" />
+            <button class="primary" onclick="paraGonder()">Gönder</button>
+          </div>
+          <div class="muted">Çıkan oyuncu aynı kullanıcı adıyla odaya tekrar girdiğinde verileri korunur.</div>
+        </div>
+        <div class="panel">
+          <h2><span>Oda Oyuncuları</span><span class="badge">Kayıtlı</span></h2>
+          <div class="list" id="oyuncuListe"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -168,7 +198,7 @@
     <div class="phone-frame">
       <div class="phone-notch"></div>
       <div class="phone-status">
-        <span id="phoneSaat">20:00</span>
+        <span id="phoneSaat">20:06</span>
         <span id="phoneModelBaslik">EarnPhone</span>
         <span>5G • 98%</span>
       </div>
@@ -176,7 +206,7 @@
       <div class="phone-dock">
         <button onclick="phoneUygulama = 'ana'; renderPhone()">Ana</button>
         <button onclick="phoneUygulama = 'banka'; renderPhone()">Banka</button>
-        <button onclick="phoneUygulama = 'kariyer'; renderPhone()">Kariyer</button>
+        <button onclick="phoneUygulama = 'kariyer'; renderPhone()">Üni/İş</button>
         <button onclick="phoneUygulama = 'arkadas'; renderPhone()">Kişiler</button>
         <button onclick="telefonKapat()">Kapat</button>
       </div>
@@ -188,51 +218,72 @@
     const PARA = (v) => "₺" + Math.round(v).toLocaleString("tr-TR");
 
     const UNIVERSITELER = [
-      { id: "yazilim", ad: "Bilgisayar & Yapay Zeka Fak.", harc: 95000, sureSn: 15 },
-      { id: "finans", ad: "Ekonomi & Finans Yüksekokulu", harc: 75000, sureSn: 12 },
-      { id: "insaat", ad: "Mimarlık & Emlak Geliştirme", harc: 110000, sureSn: 16 },
-      { id: "saglik", ad: "Tıp & Sağlık Bilimleri", harc: 165000, sureSn: 22 },
-      { id: "lojistik", ad: "Denizcilik & Filo Yönetimi", harc: 65000, sureSn: 10 },
-      { id: "medya", ad: "Dijital Medya & Prodüksiyon", harc: 52000, sureSn: 9 }
+      { id: "lojistik", ad: "Denizcilik & Filo Yönetimi", harc: 240000, sureSn: 12 },
+      { id: "medya", ad: "Dijital Medya & Prodüksiyon", harc: 280000, sureSn: 12 },
+      { id: "finans", ad: "Ekonomi & Finans Yüksekokulu", harc: 420000, sureSn: 15 },
+      { id: "yazilim", ad: "Bilgisayar & Yapay Zeka Fak.", harc: 560000, sureSn: 18 },
+      { id: "insaat", ad: "Mimarlık & Emlak Geliştirme", harc: 740000, sureSn: 22 },
+      { id: "saglik", ad: "Tıp & Sağlık Bilimleri", harc: 980000, sureSn: 26 },
+      { id: "havacilik", ad: "Uzay & Havacılık Enstitüsü", harc: 1450000, sureSn: 30 }
     ];
 
     const IS_KATEGORILERI = [
-      { id: "kurye", kategori: "Genel", ad: "Şehir Kuryesi", maas: 4500, bolum: null },
-      { id: "barista", kategori: "Hizmet", ad: "Kafe İşletmecisi", maas: 6500, bolum: null },
-      { id: "yazilimci", kategori: "Teknoloji", ad: "Full-Stack Mühendis", maas: 24000, bolum: "yazilim" },
-      { id: "analist", kategori: "Finans", ad: "Portföy Analisti", maas: 21000, bolum: "finans" },
-      { id: "emlakci", kategori: "Emlak", ad: "Proje Geliştirici", maas: 28000, bolum: "insaat" },
-      { id: "cerrah", kategori: "Sağlık", ad: "Uzman Cerrah", maas: 42000, bolum: "saglik" },
-      { id: "kaptan", kategori: "Lojistik", ad: "Filo Kaptanı", maas: 18500, bolum: "lojistik" },
-      { id: "yapimci", kategori: "Medya", ad: "Stüdyo Yapımcısı", maas: 16000, bolum: "medya" }
+      { id: "kurye", kategori: "Genel", ad: "Şehir Kuryesi", maas: 6500, bolum: null },
+      { id: "barista", kategori: "Hizmet", ad: "Kafe İşletmecisi", maas: 9500, bolum: null },
+      { id: "kaptan", kategori: "Lojistik", ad: "Filo Kaptanı", maas: 28000, bolum: "lojistik" },
+      { id: "yapimci", kategori: "Medya", ad: "Stüdyo Yapımcısı", maas: 32000, bolum: "medya" },
+      { id: "analist", kategori: "Finans", ad: "Portföy Analisti", maas: 48000, bolum: "finans" },
+      { id: "yazilimci", kategori: "Teknoloji", ad: "Baş Yazılım Mimarı", maas: 68000, bolum: "yazilim" },
+      { id: "emlakci", kategori: "Emlak", ad: "Proje Geliştirici", maas: 85000, bolum: "insaat" },
+      { id: "cerrah", kategori: "Sağlık", ad: "Başhekim Cerrah", maas: 115000, bolum: "saglik" },
+      { id: "pilot", kategori: "Havacılık", ad: "Filo Direktörü", maas: 165000, bolum: "havacilik" }
     ];
 
     const BORSA_VARLIKLARI = [
       { kod: "ERN", ad: "EarnRises Tech", fiyat: 1250, degisim: 0 },
       { kod: "KZB", ad: "KuzenBank", fiyat: 640, degisim: 0 },
       { kod: "TRB", ad: "Tropik Enerji", fiyat: 410, degisim: 0 },
-      { kod: "VCR", ad: "Vcarya Mobility", fiyat: 980, degisim: 0 }
+      { kod: "VCR", ad: "Vcarya Mobility", fiyat: 980, degisim: 0 },
+      { kod: "KBR", ad: "Karabük Çelik", fiyat: 520, degisim: 0 },
+      { kod: "SKY", ad: "Skyline Havacılık", fiyat: 1740, degisim: 0 },
+      { kod: "MED", ad: "Nova Medikal", fiyat: 2180, degisim: 0 },
+      { kod: "EML", ad: "Atlas Gayrimenkul", fiyat: 890, degisim: 0 },
+      { kod: "AIX", ad: "Aether AI", fiyat: 3420, degisim: 0 },
+      { kod: "DNZ", ad: "Ege Lojistik", fiyat: 470, degisim: 0 },
+      { kod: "GLD", ad: "Anadolu Maden", fiyat: 1590, degisim: 0 },
+      { kod: "STR", ad: "Starlight Medya", fiyat: 760, degisim: 0 }
     ];
 
     const ELEKTRONIK_LISTESI = [
       { id: "phone_mini", ad: "EarnPhone Mini", tur: "Telefon", fiyat: 28000 },
       { id: "phone_pro", ad: "EarnPhone 17 Pro Max", tur: "Telefon", fiyat: 84000 },
-      { id: "laptop_air", ad: "VcarBook Air 15", tur: "Bilgisayar", fiyat: 62000 },
-      { id: "pc_ultra", ad: "Apex RTX Workstation", tur: "Bilgisayar", fiyat: 145000 }
+      { id: "phone_ultra", ad: "EarnPhone Ultra Titanium 1TB", tur: "Telefon", fiyat: 138000 },
+      { id: "phone_fold", ad: "Vcarya Fold X Studio", tur: "Telefon", fiyat: 195000 },
+      { id: "laptop_air", ad: "VcarBook Air 15", tur: "Bilgisayar", fiyat: 68000 },
+      { id: "pc_ultra", ad: "Apex RTX Workstation", tur: "Bilgisayar", fiyat: 175000 },
+      { id: "pc_god", ad: "Titan Dual-GPU Rig", tur: "Bilgisayar", fiyat: 340000 }
     ];
 
     const YATIRIM_LISTESI = [
-      { id: "altin_gr", ad: "24 Ayar Külçe Altın", baz: 18500, fiyat: 18500, degisim: 0 },
-      { id: "saat_lux", ad: "Kronos Limitli Saat", baz: 190000, fiyat: 190000, degisim: 0 },
-      { id: "tablo_art", ad: "Ege Gün Batımı Tablosu", baz: 320000, fiyat: 320000, degisim: 0 },
-      { id: "kripto_vcr", ad: "Vcarya Token (VCRT)", baz: 4200, fiyat: 4200, degisim: 0 }
+      { id: "altin_gr", ad: "24 Ayar Külçe Altın", baz: 24000, fiyat: 24000, degisim: 0 },
+      { id: "saat_lux", ad: "Kronos Limitli Saat", baz: 240000, fiyat: 240000, degisim: 0 },
+      { id: "tablo_art", ad: "Ege Gün Batımı Tablosu", baz: 410000, fiyat: 410000, degisim: 0 },
+      { id: "kripto_vcr", ad: "Vcarya Token (VCRT)", baz: 5400, fiyat: 5400, degisim: 0 }
     ];
 
     const GALERI_ARACLARI = [
       { id: "sedan", ad: "City Sedan 1.6", baz: 420000, fiyat: 420000, degisim: 0 },
+      { id: "hatch", ad: "Urban Turbo Hatch", baz: 560000, fiyat: 560000, degisim: 0 },
       { id: "suv", ad: "Terra SUV 4x4", baz: 890000, fiyat: 890000, degisim: 0 },
+      { id: "hybrid", ad: "EcoWave Hybrid Wagon", baz: 1120000, fiyat: 1120000, degisim: 0 },
+      { id: "pickup", ad: "Dune Raptor Pick-Up", baz: 1480000, fiyat: 1480000, degisim: 0 },
       { id: "sport", ad: "Apex GT Coupe", baz: 1850000, fiyat: 1850000, degisim: 0 },
-      { id: "ev", ad: "Volt Cyber Truck", baz: 2450000, fiyat: 2450000, degisim: 0 }
+      { id: "ev", ad: "Volt Cyber Truck", baz: 2450000, fiyat: 2450000, degisim: 0 },
+      { id: "exec", ad: " Sovereign Long Sedan", baz: 3200000, fiyat: 3200000, degisim: 0 },
+      { id: "track", ad: " Monza RS Track", baz: 4400000, fiyat: 4400000, degisim: 0 },
+      { id: "cabrio", ad: " Riviera V12 Cabrio", baz: 5900000, fiyat: 5900000, degisim: 0 },
+      { id: "hyper", ad: " Vcarya Hyperion EV", baz: 8500000, fiyat: 8500000, degisim: 0 },
+      { id: "collector", ad: " Heritage Gold Edition", baz: 12000000, fiyat: 12000000, degisim: 0 }
     ];
 
     const EMLAK_LISTESI = [
@@ -245,13 +296,15 @@
     ];
 
     const VARSAYILAN_OYUNCULAR = {
-      "Esat": { bakiye: 220000, borc: 0, diplomalar: [], aktifEgitim: null, meslekId: "kurye", mulkler: [], araclar: [], elektronik: ["EarnPhone Mini"], yatirim: {}, hisseler: {}, rozetler: ["İlk Giriş"] },
-      "Kuzen_Can": { bakiye: 130000, borc: 0, diplomalar: [], aktifEgitim: null, meslekId: "barista", mulkler: [], araclar: [], elektronik: ["EarnPhone Mini"], yatirim: {}, hisseler: {}, rozetler: [] },
-      "Zeynep": { bakiye: 160000, borc: 0, diplomalar: ["finans"], aktifEgitim: null, meslekId: "analist", mulkler: [], araclar: [], elektronik: ["EarnPhone Mini"], yatirim: {}, hisseler: {}, rozetler: [] }
+      "Esat": { bakiye: 450000, borc: 0, diplomalar: [], aktifEgitim: null, meslekId: "kurye", mulkler: [], araclar: [], elektronik: ["EarnPhone 17 Pro Max"], yatirim: {}, hisseler: {}, rozetler: ["İlk Giriş"] },
+      "Cahit": { bakiye: 220000, borc: 0, diplomalar: [], aktifEgitim: null, meslekId: "barista", mulkler: [], araclar: [], elektronik: ["EarnPhone Mini"], yatirim: {}, hisseler: {}, rozetler: [] },
+      "Elif": { bakiye: 260000, borc: 0, diplomalar: [], aktifEgitim: null, meslekId: "kurye", mulkler: [], araclar: [], elektronik: ["EarnPhone Mini"], yatirim: {}, hisseler: {}, rozetler: [] },
+      "Dudu": { bakiye: 380000, borc: 0, diplomalar: ["finans"], aktifEgitim: null, meslekId: "analist", mulkler: [], araclar: [], elektronik: ["EarnPhone 17 Pro Max"], yatirim: {}, hisseler: {}, rozetler: [] }
     };
 
     let aktifOyuncu = localStorage.getItem("earnrises_aktif_oyuncu") || "Esat";
     let odaVerisi = JSON.parse(localStorage.getItem("earnrises_oda_" + ODA_ID) || "null");
+    let aktifSekme = "genel";
     let phoneUygulama = "ana";
 
     if (!odaVerisi) {
@@ -259,13 +312,19 @@
       kaydet();
     }
     if (!odaVerisi.oyuncular[aktifOyuncu]) {
-      odaVerisi.oyuncular[aktifOyuncu] = { bakiye: 150000, borc: 0, diplomalar: [], aktifEgitim: null, meslekId: "kurye", mulkler: [], araclar: [], elektronik: [], yatirim: {}, hisseler: {}, rozetler: [] };
+      odaVerisi.oyuncular[aktifOyuncu] = { bakiye: 250000, borc: 0, diplomalar: [], aktifEgitim: null, meslekId: "kurye", mulkler: [], araclar: [], elektronik: [], yatirim: {}, hisseler: {}, rozetler: [] };
       kaydet();
     }
 
     function kaydet() {
       localStorage.setItem("earnrises_aktif_oyuncu", aktifOyuncu);
       localStorage.setItem("earnrises_oda_" + ODA_ID, JSON.stringify(odaVerisi));
+    }
+
+    function sekmeAc(id) {
+      aktifSekme = id;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + id));
     }
 
     function rozetEkle(p, ad) {
@@ -282,7 +341,7 @@
 
     function telefonAc() {
       const p = odaVerisi.oyuncular[aktifOyuncu];
-      if (!oyuncuVarMiTelefon(p)) return alert("Önce Elektronik Mağazası'ndan bir telefon al.");
+      if (!oyuncuVarMiTelefon(p)) return alert("Önce Teknoloji sekmesinden bir telefon al.");
       document.getElementById("phoneOverlay").classList.add("open");
       renderPhone();
     }
@@ -308,10 +367,9 @@
       if (p.diplomalar.includes(id)) return alert("Bu bölümün diploması zaten sende var.");
       if (p.aktifEgitim) return alert("Şu an devam eden bir eğitimin var.");
       if (p.bakiye < u.harc) return alert("Üniversite harcı için bakiyen yetersiz.");
-
       p.bakiye -= u.harc;
       p.aktifEgitim = { id: u.id, bitis: Date.now() + u.sureSn * 1000 };
-      odaVerisi.gecmis.unshift(`🎓 ${aktifOyuncu}, ${u.ad} için ${PARA(u.harc)} harç ödedi (${u.sureSn}s).`);
+      odaVerisi.gecmis.unshift(`🎓 ${aktifOyuncu}, ${u.ad} için ${PARA(u.harc)} harç ödedi.`);
       kaydet();
       render();
     }
@@ -319,9 +377,7 @@
     function meslekSec(id) {
       const is = IS_KATEGORILERI.find(x => x.id === id);
       const p = odaVerisi.oyuncular[aktifOyuncu];
-      if (is.bolum && !(p.diplomalar || []).includes(is.bolum)) {
-        return alert("Bu iş için önce ilgili üniversite bölümünü okuyup mezun olmalısın.");
-      }
+      if (is.bolum && !(p.diplomalar || []).includes(is.bolum)) return alert("Önce ilgili fakülteden mezun olmalısın.");
       p.meslekId = is.id;
       odaVerisi.gecmis.unshift(`💼 ${aktifOyuncu} yeni mesleğine geçti: ${is.ad}.`);
       kaydet();
@@ -339,10 +395,10 @@
 
     function krediAl() {
       const p = odaVerisi.oyuncular[aktifOyuncu];
-      if ((p.borc || 0) >= 250000) return alert("Maksimum kredi limitine ulaştın (₺250.000).");
+      if ((p.borc || 0) >= 250000) return alert("Kredi limitine ulaştın.");
       p.bakiye += 50000;
       p.borc = (p.borc || 0) + 55000;
-      odaVerisi.gecmis.unshift(`💳 ${aktifOyuncu} ₺50.000 kredi çekti (geri ödeme: ₺55.000).`);
+      odaVerisi.gecmis.unshift(`💳 ${aktifOyuncu} ₺50.000 kredi çekti.`);
       kaydet();
       render();
     }
@@ -363,16 +419,9 @@
       if (p.bakiye < 2500) return alert("Bilet için ₺2.500 lazım.");
       p.bakiye -= 2500;
       const r = Math.random();
-      if (r < 0.12) {
-        p.bakiye += 120000;
-        rozetEkle(p, "Şanslı");
-        odaVerisi.gecmis.unshift(`🎉 PİYANGO! ${aktifOyuncu} +₺120.000 kazandı!`);
-      } else if (r < 0.45) {
-        p.bakiye += 12000;
-        odaVerisi.gecmis.unshift(`🎟️ ${aktifOyuncu} piyangodan +₺12.000 amorti aldı.`);
-      } else {
-        odaVerisi.gecmis.unshift(`🎟️ ${aktifOyuncu} piyango biletinden ikramiye çıkmadı.`);
-      }
+      if (r < 0.12) { p.bakiye += 150000; rozetEkle(p, "Şanslı"); odaVerisi.gecmis.unshift(`🎉 PİYANGO! ${aktifOyuncu} +₺150.000 kazandı!`); }
+      else if (r < 0.45) { p.bakiye += 15000; odaVerisi.gecmis.unshift(`🎟️ ${aktifOyuncu} amorti aldı: +₺15.000.`); }
+      else { odaVerisi.gecmis.unshift(`🎟️ ${aktifOyuncu} piyango biletinden ikramiye çıkmadı.`); }
       kaydet();
       render();
     }
@@ -382,7 +431,7 @@
       if (!isim) return;
       aktifOyuncu = isim.trim();
       if (!odaVerisi.oyuncular[aktifOyuncu]) {
-        odaVerisi.oyuncular[aktifOyuncu] = { bakiye: 150000, borc: 0, diplomalar: [], aktifEgitim: null, meslekId: "kurye", mulkler: [], araclar: [], elektronik: [], yatirim: {}, hisseler: {}, rozetler: [] };
+        odaVerisi.oyuncular[aktifOyuncu] = { bakiye: 250000, borc: 0, diplomalar: [], aktifEgitim: null, meslekId: "kurye", mulkler: [], araclar: [], elektronik: [], yatirim: {}, hisseler: {}, rozetler: [] };
       }
       kaydet();
       render();
@@ -420,15 +469,8 @@
       const p = odaVerisi.oyuncular[aktifOyuncu];
       p.yatirim = p.yatirim || {};
       const adet = p.yatirim[id] || 0;
-      if (tip === "al") {
-        if (p.bakiye < y.fiyat) return alert("Yetersiz bakiye.");
-        p.bakiye -= y.fiyat;
-        p.yatirim[id] = adet + 1;
-      } else {
-        if (adet <= 0) return alert("Elinde yok.");
-        p.bakiye += y.fiyat;
-        p.yatirim[id] = adet - 1;
-      }
+      if (tip === "al") { if (p.bakiye < y.fiyat) return alert("Yetersiz bakiye."); p.bakiye -= y.fiyat; p.yatirim[id] = adet + 1; }
+      else { if (adet <= 0) return alert("Elinde yok."); p.bakiye += y.fiyat; p.yatirim[id] = adet - 1; }
       kaydet();
       render();
     }
@@ -438,15 +480,8 @@
       const p = odaVerisi.oyuncular[aktifOyuncu];
       p.hisseler = p.hisseler || {};
       const adet = p.hisseler[kod] || 0;
-      if (tip === "al") {
-        if (p.bakiye < h.fiyat) return alert("Yetersiz bakiye.");
-        p.bakiye -= h.fiyat;
-        p.hisseler[kod] = adet + 1;
-      } else {
-        if (adet <= 0) return alert("Elinde yok.");
-        p.bakiye += h.fiyat;
-        p.hisseler[kod] = adet - 1;
-      }
+      if (tip === "al") { if (p.bakiye < h.fiyat) return alert("Yetersiz bakiye."); p.bakiye -= h.fiyat; p.hisseler[kod] = adet + 1; }
+      else { if (adet <= 0) return alert("Elinde yok."); p.bakiye += h.fiyat; p.hisseler[kod] = adet - 1; }
       kaydet();
       render();
     }
@@ -482,7 +517,7 @@
           p.diplomalar = p.diplomalar || [];
           if (!p.diplomalar.includes(u.id)) p.diplomalar.push(u.id);
           rozetEkle(p, "Mezun");
-          odaVerisi.gecmis.unshift(`🎓 Tebrikler ${isim}! ${u.ad} diploması verildi.`);
+          odaVerisi.gecmis.unshift(`🎓 ${isim}, ${u.ad} bölümünden mezun oldu!`);
           p.aktifEgitim = null;
           degisti = true;
         }
@@ -515,21 +550,18 @@
       document.getElementById("phoneModelBaslik").textContent = tel;
       document.getElementById("phoneSaat").textContent = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
       const screen = document.getElementById("phoneScreen");
+      const kisiler = Object.keys(odaVerisi.oyuncular).filter(k => k !== aktifOyuncu);
 
       if (phoneUygulama === "ana") {
-        screen.innerHTML = `
-          <div class="phone-card">
-            <div class="muted">Net Mal Varlığı</div>
-            <div style="font-size:22px;font-weight:700;color:#f59e0b;">${PARA(netMalVarligiHesapla(p))}</div>
-            <div class="muted">Nakit: ${PARA(p.bakiye)} • Borç: ${PARA(p.borc || 0)}</div>
-          </div>
+        screen.innerHTML = `<div class="phone-card"><div class="muted">Net Mal Varlığı</div>
+          <div style="font-size:22px;font-weight:700;color:#f59e0b;">${PARA(netMalVarligiHesapla(p))}</div>
+          <div class="muted">Nakit: ${PARA(p.bakiye)} • Borç: ${PARA(p.borc || 0)}</div></div>
           <div class="app-grid">
             <div class="app-tile" onclick="phoneUygulama='banka';renderPhone()"><span>🏦</span>Banka</div>
             <div class="app-tile" onclick="phoneUygulama='kariyer';renderPhone()"><span>🎓</span>Üni/İş</div>
             <div class="app-tile" onclick="phoneUygulama='arkadas';renderPhone()"><span>👥</span>Kişiler</div>
           </div>`;
       } else if (phoneUygulama === "banka") {
-        const kisiler = Object.keys(odaVerisi.oyuncular).filter(k => k !== aktifOyuncu);
         screen.innerHTML = `<div class="phone-card"><strong>EarnBank</strong><div class="row" style="margin-top:8px;">
           <select id="phoneAlici">${kisiler.map(k => `<option value="${k}">${k}</option>`).join("")}</select>
           <input id="phoneTutar" type="number" placeholder="₺ Tutar" style="width:105px;" />
@@ -537,17 +569,12 @@
         </div></div>`;
       } else if (phoneUygulama === "kariyer") {
         const is = IS_KATEGORILERI.find(x => x.id === p.meslekId) || IS_KATEGORILERI[0];
-        screen.innerHTML = `<div class="phone-card">
-          <strong>Kariyer Durumu</strong>
-          <div style="margin-top:6px;">Meslek: <strong>${is.ad}</strong> (${PARA(is.maas)}/iş)</div>
-          <div>Diplomalar: <strong>${(p.diplomalar||[]).join(", ") || "Henüz yok"}</strong></div>
-          <button class="primary" style="margin-top:8px;width:100%;" onclick="isYap()">İş Yap (+${PARA(is.maas)})</button>
-        </div>`;
+        screen.innerHTML = `<div class="phone-card"><strong>Kariyer</strong><div style="margin-top:6px;">Meslek: <strong>${is.ad}</strong></div>
+          <button class="primary" style="margin-top:8px;width:100%;" onclick="isYap()">İş Yap (+${PARA(is.maas)})</button></div>`;
       } else {
-        const kisiler = Object.keys(odaVerisi.oyuncular).filter(k => k !== aktifOyuncu);
         screen.innerHTML = `<div class="phone-card"><strong>Oda Kişileri</strong>${kisiler.map(k => `
           <div class="item" style="margin-top:6px;"><div><strong>${k}</strong><div class="muted">${PARA(odaVerisi.oyuncular[k].bakiye)}</div></div>
-          <button onclick="paraGonder('${k}', 2000)">₺2.000</button></div>`).join("")}</div>`;
+          <button onclick="paraGonder('${k}', 5000)">₺5.000</button></div>`).join("")}</div>`;
       }
     }
 
@@ -555,6 +582,7 @@
       const p = odaVerisi.oyuncular[aktifOyuncu];
       const is = IS_KATEGORILERI.find(x => x.id === p.meslekId) || IS_KATEGORILERI[0];
       const tel = (p.elektronik || []).slice().reverse().find(ad => ad.toLowerCase().includes("phone")) || "Yok";
+      const digerOyuncular = Object.keys(odaVerisi.oyuncular).filter(k => k !== aktifOyuncu);
 
       document.getElementById("odaEtiket").textContent = ODA_ID;
       document.getElementById("oyuncuEtiket").textContent = aktifOyuncu;
@@ -564,8 +592,14 @@
       document.getElementById("borcEtiket").textContent = PARA(p.borc || 0);
       document.getElementById("netVarlik").textContent = PARA(netMalVarligiHesapla(p));
       document.getElementById("calisBtn").textContent = `İş Yap (+${PARA(is.maas)})`;
-
       document.getElementById("rozetKutusu").innerHTML = (p.rozetler || []).map(r => `<span class="rozet">★ ${r}</span>`).join("");
+
+      document.getElementById("aliciSec").innerHTML = digerOyuncular
+        .map(k => `<option value="${k}">${k} (${PARA(odaVerisi.oyuncular[k].bakiye)})</option>`).join("");
+
+      document.getElementById("oyuncuListe").innerHTML = Object.entries(odaVerisi.oyuncular).map(([isim, veri]) => `
+        <div class="item"><div><strong>${isim}</strong> ${isim === aktifOyuncu ? '<span class="badge">Sen</span>' : ''}
+          <div class="muted">Nakit: ${PARA(veri.bakiye)} • Net: ${PARA(netMalVarligiHesapla(veri))}</div></div></div>`).join("");
 
       document.getElementById("uniListe").innerHTML = UNIVERSITELER.map(u => {
         const mezun = (p.diplomalar || []).includes(u.id);
@@ -580,16 +614,10 @@
       document.getElementById("isListe").innerHTML = IS_KATEGORILERI.map(item => {
         const uygun = !item.bolum || (p.diplomalar || []).includes(item.bolum);
         const aktif = p.meslekId === item.id;
-        const sart = item.bolum ? `Şart: ${item.bolum} diploması` : "Şartsız";
-        return `<div class="item">
-          <div><strong>${item.ad}</strong> <span class="badge">${item.kategori}</span><div class="muted">Maaş: ${PARA(item.maas)}/iş • ${sart}</div></div>
-          <button ${(!uygun || aktif) ? "disabled" : ""} onclick="meslekSec('${item.id}')">${aktif ? "Aktif" : uygun ? "Geç" : "Kilitli"}</button>
-        </div>`;
+        return `<div class="item"><div><strong>${item.ad}</strong> <span class="badge">${item.kategori}</span>
+          <div class="muted">Maaş: ${PARA(item.maas)}/iş • ${item.bolum ? "Şart: " + item.bolum : "Şartsız"}</div></div>
+          <button ${(!uygun || aktif) ? "disabled" : ""} onclick="meslekSec('${item.id}')">${aktif ? "Aktif" : uygun ? "Geç" : "Kilitli"}</button></div>`;
       }).join("");
-
-      document.getElementById("aliciSec").innerHTML = Object.keys(odaVerisi.oyuncular)
-        .filter(k => k !== aktifOyuncu)
-        .map(k => `<option value="${k}">${k} (${PARA(odaVerisi.oyuncular[k].bakiye)})</option>`).join("");
 
       document.getElementById("borsaListe").innerHTML = BORSA_VARLIKLARI.map(h => {
         const adet = (p.hisseler && p.hisseler[h.kod]) || 0;
@@ -626,7 +654,7 @@
           <button class="primary" onclick="emlakAl('${e.id}')">Al (${PARA(e.fiyat)})</button></div>`;
       }).join("");
 
-      document.getElementById("islemGecmisi").innerHTML = odaVerisi.gecmis.slice(0, 8).map(s => `<div>${s}</div>`).join("");
+      document.getElementById("islemGecmisi").innerHTML = odaVerisi.gecmis.slice(0, 12).map(s => `<div>${s}</div>`).join("");
       if (document.getElementById("phoneOverlay").classList.contains("open")) renderPhone();
     }
 
