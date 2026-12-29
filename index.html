@@ -48,7 +48,7 @@
       border-radius: 22px; padding: 26px; display: grid; gap: 14px; box-shadow: 0 24px 70px rgba(0,0,0,0.55);
     }
     .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .mode-btn { padding: 13px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); color: var(--text); font-weight: 700; cursor: pointer; }
+    .mode-btn { padding: 13px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); color: var(--text); font-weight: 700; cursor: pointer; transition: 0.2s; }
     .mode-btn.active { border-color: var(--info); box-shadow: 0 0 0 1px var(--info); }
     .google-btn { background: #fff; color: #0f172a; border: none; padding: 12px; border-radius: 12px; font-weight: 800; cursor: pointer; }
 
@@ -58,19 +58,68 @@
       background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
       padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center;
     }
-    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
-    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; overflow: hidden; }
     .stat-card .lbl { font-size: 12px; color: var(--muted); }
     .stat-card .val { font-size: 18px; font-weight: 800; margin-top: 3px; }
+    .cash-val { color: var(--accent); text-shadow: 0 0 14px rgba(34,197,94,0.35); }
 
+    /* Kayan Mini Borsa Bandı */
+    .ticker-wrap {
+      overflow: hidden; white-space: nowrap; position: relative;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 9px 0;
+    }
+    .ticker-track { display: inline-flex; gap: 22px; padding-left: 16px; animation: tickerScroll 18s linear infinite; }
+    .ticker-track:hover { animation-play-state: paused; }
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+
+    /* Sekme Geçiş Animasyonu */
     .section { display: none; gap: 14px; }
-    .section.active { display: grid; }
+    .section.active { display: grid; animation: secIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes secIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
     .list { display: grid; gap: 10px; }
     .item {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      transition: transform 0.18s ease, border-color 0.18s ease;
     }
+    .item:hover { transform: translateY(-1px); border-color: rgba(56,189,248,0.45); }
+    .pulse-up { animation: pulseUp 0.85s ease; }
+    .pulse-down { animation: pulseDown 0.85s ease; }
+    @keyframes pulseUp {
+      0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.65); border-color: var(--accent); }
+      100% { box-shadow: 0 0 0 10px rgba(34,197,94,0); }
+    }
+    @keyframes pulseDown {
+      0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.65); border-color: var(--danger); }
+      100% { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+    }
+
+    /* Aile Sahnesi */
+    .family-stage {
+      background: linear-gradient(135deg, rgba(168,85,247,0.16), rgba(56,189,248,0.12));
+      border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .family-actors { display: flex; align-items: center; gap: 10px; font-size: 32px; }
+    .actor-pop { display: inline-block; animation: actorBounce 1.8s ease-in-out infinite; }
+    .actor-pop:nth-child(2) { animation-delay: 0.25s; }
+    .actor-pop:nth-child(3) { animation-delay: 0.5s; }
+    @keyframes actorBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.08); }
+    }
+
     .muted { color: var(--muted); font-size: 13px; }
     .up { color: var(--accent); font-weight: 700; }
     .down { color: var(--danger); font-weight: 700; }
@@ -81,13 +130,13 @@
       background: var(--card); color: var(--text); border: 1px solid var(--border);
       border-radius: 10px; padding: 9px 12px; font-size: 14px;
     }
-    button { cursor: pointer; font-weight: 700; }
+    button { cursor: pointer; font-weight: 700; transition: 0.15s; }
+    button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.primary { background: var(--accent); color: #052e16; border: none; }
     button.phone-btn { background: linear-gradient(135deg, #2563eb, #06b6d4); color: #fff; border: none; }
     button.purple { background: var(--purple); color: #fff; border: none; }
 
-    /* Alt Sabit Sekme Çubuğu (Sadece oyun içinde görünür) */
     .bottom-dock {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;
       background: rgba(12, 19, 34, 0.96); backdrop-filter: blur(10px);
@@ -99,13 +148,13 @@
       background: var(--card); color: var(--muted); border: 1px solid var(--border);
       border-radius: 11px; padding: 8px 12px; font-size: 12px; white-space: nowrap;
     }
-    .dock-btn.active { color: var(--text); border-color: var(--info); background: #1e3159; }
+    .dock-btn.active { color: var(--text); border-color: var(--info); background: #1e3159; transform: translateY(-2px); }
 
-    /* Telefon */
     .phone-frame {
       width: 365px; max-width: 100%; height: 680px; max-height: 90vh;
       background: #060911; border: 6px solid #2c3852; border-radius: 36px;
       padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      animation: secIn 0.25s ease;
     }
     .phone-screen {
       flex: 1; overflow: auto; border-radius: 22px; padding: 14px;
@@ -131,10 +180,10 @@
   <div class="overlay" id="welcomeOverlay">
     <div class="modal-card">
       <h2 style="margin:0;">Emlak Simulator'a hoş geldiniz.</h2>
-      <div class="muted" style="line-height:1.6;">
+      <div class="muted" style="line-height:1.65;">
         • <strong>Üni/İş:</strong> Şehir Kuryesi ücretsizdir; üst işler üniversite diploması ve giriş bedeli ister.<br/>
-        • <strong>Borsa & Galeri:</strong> Fiyatlar 10 saniyede bir artar veya azalır.<br/>
-        • <strong>Banka:</strong> Mesleğine göre kredi çubuğundan kredi alabilirsin. Kredi borcu 5 dakika içinde ödenmezse 10–60 dakika hapis cezası uygulanır.<br/>
+        • <strong>Borsa & Galeri:</strong> Fiyatlar 10 saniyede bir artar veya azalır; animasyonlu ticker bandından takip edebilirsin.<br/>
+        • <strong>Banka:</strong> Mesleğine göre kredi çubuğundan kredi çek. 5 dakika içinde ödenmezse 10–60 dakika hapis cezası gelir.<br/>
         • <strong>Aile & Telefon:</strong> Flört/evlilik/çocuk kurabilir, telefondan transfer ve oda mesajı gönderebilirsin.
       </div>
       <button class="primary" onclick="kapatHosGeldin()">Öğreticiyi Kapat ve Başla</button>
@@ -182,12 +231,19 @@
     <!-- ÖZET -->
     <div class="section active" id="sec-ozet">
       <div class="summary-grid">
-        <div class="stat-card"><div class="lbl">Nakit Para</div><div class="val" id="sumNakit">₺1.000</div></div>
+        <div class="stat-card"><div class="lbl">Nakit Para</div><div class="val cash-val" id="sumNakit">₺1.000</div></div>
         <div class="stat-card"><div class="lbl">Kredi Borcu</div><div class="val down" id="sumBorc">₺0</div></div>
         <div class="stat-card"><div class="lbl">Kredi Süresi</div><div class="val gold" id="sumKrediSure">-</div></div>
         <div class="stat-card"><div class="lbl">Hapis Cezası</div><div class="val down" id="sumHapis">Yok</div></div>
-        <div class="stat-card"><div class="lbl">Mini Borsa</div><div class="val" id="sumBorsa">-</div></div>
+        <div class="stat-card"><div class="lbl">Canlı Mini Borsa</div><div class="val" id="sumBorsa">-</div></div>
       </div>
+
+      <div class="ticker-wrap">
+        <div class="ticker-track" id="borsaTicker"></div>
+      </div>
+
+      <div class="panel" id="ozetAltPanel"></div>
+
       <div class="panel">
         <h3 style="margin:0 0 10px;">Oda Kayıtları</h3>
         <div class="list" id="kayitListe"></div>
@@ -205,14 +261,8 @@
     </div>
 
     <div class="section" id="sec-kariyer">
-      <div class="panel">
-        <h3 style="margin:0 0 10px;">Üniversiteler (5–25 dk)</h3>
-        <div class="list" id="uniListe"></div>
-      </div>
-      <div class="panel">
-        <h3 style="margin:0 0 10px;">İşler</h3>
-        <div class="list" id="isListe"></div>
-      </div>
+      <div class="panel"><h3 style="margin:0 0 10px;">Üniversiteler (5–25 dk)</h3><div class="list" id="uniListe"></div></div>
+      <div class="panel"><h3 style="margin:0 0 10px;">İşler</h3><div class="list" id="isListe"></div></div>
     </div>
 
     <div class="section" id="sec-galeri">
@@ -232,7 +282,7 @@
         <h3 style="margin:0 0 10px;">Banka & Mesleğe Göre Kredi</h3>
         <div class="muted" id="krediLimitMetin" style="margin-bottom:8px;">-</div>
         <div class="row">
-          <input type="range" id="krediSlider" min="0" max="10000" step="500" value="0" style="flex:1;" oninput="krediSliderGuncelle()" />
+          <input type="range" id="krediSlider" min="0" max="15000" step="500" value="0" style="flex:1;" oninput="krediSliderGuncelle()" />
           <strong id="krediSecili">₺0</strong>
           <button class="primary" onclick="krediCek()">Kredi Çek</button>
           <button onclick="krediOde()">Borç Öde</button>
@@ -243,7 +293,13 @@
     <div class="section" id="sec-aile">
       <div class="panel">
         <h3 style="margin:0 0 10px;">Aile, Flört & Çocuk</h3>
-        <div class="muted" id="aileDurum" style="margin-bottom:10px;">-</div>
+        <div class="family-stage">
+          <div class="family-actors" id="aileSahneleri"></div>
+          <div>
+            <div style="font-weight:800;" id="aileDurum">-</div>
+            <div class="muted" id="aileNot">İlişki adımlarını ilerletip aile kur.</div>
+          </div>
+        </div>
         <div class="row">
           <button onclick="aileAdim('flort')">Flörte Başla</button>
           <button class="primary" onclick="aileAdim('evlen')">Evlen</button>
@@ -277,7 +333,7 @@
   <div class="overlay" id="phoneOverlay" onclick="if(event.target===this) telefonKapat()">
     <div class="phone-frame">
       <div style="display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;padding:0 4px;">
-        <span id="phoneSaat">20:30</span>
+        <span id="phoneSaat">20:33</span>
         <span>EarnPhone OS</span>
         <button style="padding:3px 8px;font-size:11px;" onclick="telefonKapat()">Kapat</button>
       </div>
@@ -312,20 +368,20 @@
     ];
 
     const BORSA = [
-      { kod: "ERN", ad: "EarnRises", fiyat: 520, deg: 0 },
-      { kod: "KZB", ad: "KuzenBank", fiyat: 310, deg: 0 },
-      { kod: "VCR", ad: "Vcarya", fiyat: 840, deg: 0 },
-      { kod: "KBR", ad: "Karabük Çelik", fiyat: 430, deg: 0 },
-      { kod: "EML", ad: "Atlas Emlak", fiyat: 690, deg: 0 },
-      { kod: "TEK", ad: "Nova Teknoloji", fiyat: 1120, deg: 0 }
+      { kod: "ERN", ad: "EarnRises", fiyat: 520, deg: 0, yon: "" },
+      { kod: "KZB", ad: "KuzenBank", fiyat: 310, deg: 0, yon: "" },
+      { kod: "VCR", ad: "Vcarya", fiyat: 840, deg: 0, yon: "" },
+      { kod: "KBR", ad: "Karabük Çelik", fiyat: 430, deg: 0, yon: "" },
+      { kod: "EML", ad: "Atlas Emlak", fiyat: 690, deg: 0, yon: "" },
+      { kod: "TEK", ad: "Nova Teknoloji", fiyat: 1120, deg: 0, yon: "" }
     ];
 
     const GALERI = [
-      { id: "a1", ad: "City Hatch 1.4", baz: 65000, fiyat: 65000, deg: 0 },
-      { id: "a2", ad: "Sedan Turbo", baz: 120000, fiyat: 120000, deg: 0 },
-      { id: "a3", ad: "Terra SUV 4x4", baz: 240000, fiyat: 240000, deg: 0 },
-      { id: "a4", ad: "Apex Coupe", baz: 490000, fiyat: 490000, deg: 0 },
-      { id: "a5", ad: "Hyper EV", baz: 980000, fiyat: 980000, deg: 0 }
+      { id: "a1", ad: "City Hatch 1.4", baz: 65000, fiyat: 65000, deg: 0, yon: "" },
+      { id: "a2", ad: "Sedan Turbo", baz: 120000, fiyat: 120000, deg: 0, yon: "" },
+      { id: "a3", ad: "Terra SUV 4x4", baz: 240000, fiyat: 240000, deg: 0, yon: "" },
+      { id: "a4", ad: "Apex Coupe", baz: 490000, fiyat: 490000, deg: 0, yon: "" },
+      { id: "a5", ad: "Hyper EV", baz: 980000, fiyat: 980000, deg: 0, yon: "" }
     ];
 
     const EMLAK = [
@@ -342,7 +398,7 @@
       { id: "t4", ad: "VcarBook Laptop", tur: "PC", fiyat: 38000 }
     ];
 
-    let mod = "multi", odaId = "ODA-101", oyuncu = "", veri = null, phoneApp = "ana", sayac = 10;
+    let mod = "multi", odaId = "ODA-101", oyuncu = "", veri = null, phoneApp = "ana", sayac = 10, miniIdx = 0;
 
     function modSec(m) {
       mod = m;
@@ -369,7 +425,7 @@
             nakit: 1000, borc: 0, krediSonTarih: 0, hapisBitis: 0,
             meslek: "kurye", diplomalar: [], odenenIsler: ["kurye"], aktifEgitim: null,
             sonIs: 0, telefonlar: ["EarnPhone Mini"], hisseler: {}, araclar: [], mulkler: [],
-            aile: { durum: "Bekar", cocuk: 0 }, kayitlar: ["₺1.000 başlangıç ile odaya katıldı."]
+            aile: { durum: "Bekar", cocuk: 0, anim: "" }, kayitlar: ["₺1.000 başlangıç ile odaya katıldı."]
           };
         }
         kaydet();
@@ -391,28 +447,28 @@
       document.getElementById("loginScreen").style.display = "flex";
     }
 
-    function kaydet() {
-      if (veri) localStorage.setItem("er_oda_" + odaId, JSON.stringify(veri));
-    }
+    function kaydet() { if (veri) localStorage.setItem("er_oda_" + odaId, JSON.stringify(veri)); }
 
     function secimAc(sec) {
       document.querySelectorAll(".dock-btn").forEach(b => b.classList.toggle("active", b.dataset.sec === sec));
-      document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === "sec-" + sec));
+      document.querySelectorAll(".section").forEach(s => {
+        s.classList.remove("active");
+        if (s.id === "sec-" + sec) {
+          void s.offsetWidth;
+          s.classList.add("active");
+        }
+      });
       render();
     }
 
-    function aktifKisi() {
-      if (!veri || !veri.oyuncular[oyuncu]) return null;
-      return veri.oyuncular[oyuncu];
-    }
+    function aktifKisi() { return veri && veri.oyuncular[oyuncu] ? veri.oyuncular[oyuncu] : null; }
 
     function isYap() {
       const p = aktifKisi(); if (!p) return;
       if (Date.now() < p.hapisBitis) return alert("Hapisteyken iş yapamazsın.");
       if (Date.now() < p.sonIs + IS_BEKLEME_MS) return;
       const is = ISLER.find(x => x.id === p.meslek) || ISLER[0];
-      p.sonIs = Date.now();
-      p.nakit += is.maas;
+      p.sonIs = Date.now(); p.nakit += is.maas;
       p.kayitlar.unshift(`${is.ad} işinden +${PARA(is.maas)}.`);
       kaydet(); render();
     }
@@ -433,11 +489,9 @@
       if (is.bolum && !p.diplomalar.includes(is.bolum)) return alert("Önce ilgili üniversiteden mezun ol.");
       if (!p.odenenIsler.includes(id) && is.giris > 0) {
         if (p.nakit < is.giris) return alert("İşe giriş bedeli yetersiz.");
-        p.nakit -= is.giris;
-        p.odenenIsler.push(id);
+        p.nakit -= is.giris; p.odenenIsler.push(id);
       }
-      p.meslek = id;
-      kaydet(); render();
+      p.meslek = id; kaydet(); render();
     }
 
     function krediSliderGuncelle() {
@@ -449,8 +503,7 @@
       const tutar = Number(document.getElementById("krediSlider").value);
       const is = ISLER.find(x => x.id === p.meslek) || ISLER[0];
       if (tutar <= 0 || p.borc + tutar > is.krediLimit) return alert("Mesleğinin kredi limitini aşamazsın.");
-      p.nakit += tutar;
-      p.borc += Math.round(tutar * 1.15);
+      p.nakit += tutar; p.borc += Math.round(tutar * 1.15);
       p.krediSonTarih = Date.now() + KREDI_SURE_MS;
       p.kayitlar.unshift(`${PARA(tutar)} kredi çekildi (5 dk içinde öde).`);
       kaydet(); render();
@@ -466,9 +519,9 @@
 
     function aileAdim(tip) {
       const p = aktifKisi(); if (!p) return;
-      if (tip === "flort") p.aile.durum = "Flört Aşamasında";
-      if (tip === "evlen") p.aile.durum = "Evli";
-      if (tip === "cocuk") p.aile.cocuk += 1;
+      if (tip === "flort") { p.aile.durum = "Flört Aşamasında"; p.aile.anim = "flort"; p.kayitlar.unshift("💘 Flört aşamasına geçildi!"); }
+      if (tip === "evlen") { p.aile.durum = "Evli"; p.aile.anim = "evlen"; p.kayitlar.unshift("💍 Evlilik gerçekleşti!"); }
+      if (tip === "cocuk") { p.aile.cocuk += 1; p.aile.anim = "cocuk"; p.kayitlar.unshift("👶 Aileye yeni çocuk katıldı!"); }
       kaydet(); render();
     }
 
@@ -481,30 +534,11 @@
       kaydet(); render();
     }
 
-    function aracAl(id) {
-      const p = aktifKisi(), a = GALERI.find(x => x.id === id);
-      if (!p || !a || p.nakit < a.fiyat) return;
-      p.nakit -= a.fiyat; p.araclar.push(a.ad); kaydet(); render();
-    }
+    function aracAl(id) { const p = aktifKisi(), a = GALERI.find(x => x.id === id); if (!p || !a || p.nakit < a.fiyat) return; p.nakit -= a.fiyat; p.araclar.push(a.ad); kaydet(); render(); }
+    function emlakAl(id) { const p = aktifKisi(), e = EMLAK.find(x => x.id === id); if (!p || !e || p.nakit < e.fiyat) return; p.nakit -= e.fiyat; p.mulkler.push(e.ad); kaydet(); render(); }
+    function teknoAl(id) { const p = aktifKisi(), t = TEKNO.find(x => x.id === id); if (!p || !t || p.nakit < t.fiyat) return; p.nakit -= t.fiyat; p.telefonlar.push(t.ad); kaydet(); render(); }
 
-    function emlakAl(id) {
-      const p = aktifKisi(), e = EMLAK.find(x => x.id === id);
-      if (!p || !e || p.nakit < e.fiyat) return;
-      p.nakit -= e.fiyat; p.mulkler.push(e.ad); kaydet(); render();
-    }
-
-    function teknoAl(id) {
-      const p = aktifKisi(), t = TEKNO.find(x => x.id === id);
-      if (!p || !t || p.nakit < t.fiyat) return;
-      p.nakit -= t.fiyat; p.telefonlar.push(t.ad); kaydet(); render();
-    }
-
-    function telefonAc() {
-      const p = aktifKisi(); if (!p || !p.telefonlar.length) return alert("Önce telefon satın al.");
-      document.getElementById("phoneOverlay").classList.add("show");
-      renderPhone();
-    }
-
+    function telefonAc() { const p = aktifKisi(); if (!p || !p.telefonlar.length) return alert("Önce telefon satın al."); document.getElementById("phoneOverlay").classList.add("show"); renderPhone(); }
     function telefonKapat() { document.getElementById("phoneOverlay").classList.remove("show"); }
 
     function transferYap(alici, tutar) {
@@ -539,7 +573,7 @@
       } else if (phoneApp === "kisiler") {
         el.innerHTML = `<div class="phone-card"><strong>Kişiler</strong>${kisiler.map(k => `<div class="item" style="margin-top:6px;"><span>${k}</span><span>${PARA(veri.oyuncular[k].nakit)}</span></div>`).join("") || '<div class="muted">Başka oyuncu yok</div>'}</div>`;
       } else {
-        el.innerHTML = `<div class="phone-card"><strong>Nakit:</strong> ${PARA(p.nakit)}<br/><strong>Borç:</strong> ${PARA(p.borc)}<br/><strong>Aile:</strong> ${p.aile.durum} (${p.aile.cocuk} çocuk)</div>`;
+        el.innerHTML = `<div class="phone-card"><strong>Nakit:</strong> <span class="cash-val">${PARA(p.nakit)}</span><br/><strong>Borç:</strong> ${PARA(p.borc)}<br/><strong>Aile:</strong> ${p.aile.durum} (${p.aile.cocuk} çocuk)</div>`;
       }
     }
 
@@ -549,13 +583,29 @@
       const kalanIsSn = Math.max(0, Math.ceil((p.sonIs + IS_BEKLEME_MS - Date.now()) / 1000));
       const hapisSn = Math.max(0, Math.ceil((p.hapisBitis - Date.now()) / 1000));
       const krediSn = p.borc > 0 && p.krediSonTarih ? Math.max(0, Math.ceil((p.krediSonTarih - Date.now()) / 1000)) : 0;
+      const mini = BORSA[miniIdx % BORSA.length];
 
       document.getElementById("metaSatir").textContent = `${mod === "solo" ? "Tek" : "Çoklu"} • Oda: ${odaId} • Oyuncu: ${oyuncu} • İş: ${is.ad}`;
       document.getElementById("sumNakit").textContent = PARA(p.nakit);
       document.getElementById("sumBorc").textContent = PARA(p.borc);
       document.getElementById("sumKrediSure").textContent = krediSn ? `${Math.floor(krediSn/60)}:${String(krediSn%60).padStart(2,"0")}` : "-";
       document.getElementById("sumHapis").textContent = hapisSn ? `${Math.ceil(hapisSn/60)} dk` : "Yok";
-      document.getElementById("sumBorsa").textContent = `${BORSA[0].kod} ${PARA(BORSA[0].fiyat)} (${BORSA[0].deg >= 0 ? "+" : ""}${BORSA[0].deg}%)`;
+      document.getElementById("sumBorsa").innerHTML = `${mini.kod} ${PARA(mini.fiyat)} <span class="${mini.deg >= 0 ? "up" : "down"}">${mini.deg >= 0 ? "▲+" : "▼"}${mini.deg}%</span>`;
+
+      const tickerItems = BORSA.map(h => `<span class="ticker-chip">${h.kod} ${PARA(h.fiyat)} <span class="${h.deg >= 0 ? "up" : "down"}">${h.deg >= 0 ? "▲+" : "▼"}${h.deg}%</span></span>`).join("");
+      document.getElementById("borsaTicker").innerHTML = tickerItems + tickerItems;
+
+      const oyuncular = Object.entries(veri.oyuncular);
+      if (mod === "multi") {
+        document.getElementById("ozetAltPanel").innerHTML = `<h3 style="margin:0 0 10px;">Odadaki Oyuncular</h3><div class="list">${
+          oyuncular.map(([k, v]) => `<div class="item"><div><strong>${k}</strong> <span class="muted">(${v.aile.durum})</span></div><div class="cash-val">${PARA(v.nakit)}</div></div>`).join("")
+        }</div>`;
+      } else {
+        document.getElementById("ozetAltPanel").innerHTML = `<h3 style="margin:0 0 10px;">Tek Oyunculu Hedefler</h3><div class="list">
+          <div class="item"><span>İlk iş kazancı</span><span class="up">${p.kayitlar.length > 1 ? "Tamam" : "Devam"}</span></div>
+          <div class="item"><span>Mülk veya araç sahibi ol</span><span class="gold">${p.mulkler.length + p.araclar.length > 0 ? "Tamam" : "Bekliyor"}</span></div>
+        </div>`;
+      }
 
       const isBtn = document.getElementById("isBtn");
       isBtn.disabled = kalanIsSn > 0 || hapisSn > 0;
@@ -567,19 +617,23 @@
       if (Number(slider.value) > is.krediLimit) slider.value = String(is.krediLimit);
       krediSliderGuncelle();
 
+      const cocukEmoji = p.aile.cocuk > 0 ? "👶".repeat(Math.min(p.aile.cocuk, 4)) : "";
+      const kalp = p.aile.durum === "Evli" ? "💍" : p.aile.durum === "Flört Aşamasında" ? "💘" : "🙂";
+      document.getElementById("aileSahneleri").innerHTML = `<span class="actor-pop">🧑</span><span class="actor-pop">${kalp}</span>${cocukEmoji ? `<span class="actor-pop">${cocukEmoji}</span>` : ""}`;
       document.getElementById("aileDurum").textContent = `Durum: ${p.aile.durum} • Çocuk: ${p.aile.cocuk}`;
+
       document.getElementById("kayitListe").innerHTML = p.kayitlar.slice(0, 8).map(x => `<div class="item">${x}</div>`).join("");
 
-      document.getElementById("borsaListe").innerHTML = BORSA.map(h => `<div class="item">
+      document.getElementById("borsaListe").innerHTML = BORSA.map(h => `<div class="item ${h.yon}">
         <div><strong>${h.kod}</strong> ${h.ad} <span class="muted">(${p.hisseler[h.kod] || 0})</span></div>
-        <div class="row"><strong>${PARA(h.fiyat)}</strong><span class="${h.deg >= 0 ? "up" : "down"}">${h.deg >= 0 ? "+" : ""}${h.deg}%</span>
+        <div class="row"><strong>${PARA(h.fiyat)}</strong><span class="${h.deg >= 0 ? "up" : "down"}">${h.deg >= 0 ? "▲+" : "▼"}${h.deg}%</span>
         <button onclick="hisseIslem('${h.kod}','al')">Al</button><button onclick="hisseIslem('${h.kod}','sat')">Sat</button></div></div>`).join("");
 
       document.getElementById("uniListe").innerHTML = UNILER.map(u => {
         const mezun = p.diplomalar.includes(u.id);
         const okuyor = p.aktifEgitim && p.aktifEgitim.id === u.id;
         return `<div class="item"><div><strong>${u.ad}</strong><div class="muted">${Math.round(u.sureSn/60)} dk • Harç: ${PARA(u.harc)}</div></div>
-          ${mezun ? "<span>Mezun</span>" : okuyor ? `<span>${Math.ceil((p.aktifEgitim.bitis-Date.now())/1000)}s</span>` : `<button class="primary" onclick="uniKayit('${u.id}')">Kayıt Ol</button>`}</div>`;
+          ${mezun ? "<span class='up'>Mezun</span>" : okuyor ? `<span>${Math.ceil((p.aktifEgitim.bitis-Date.now())/1000)}s</span>` : `<button class="primary" onclick="uniKayit('${u.id}')">Kayıt Ol</button>`}</div>`;
       }).join("");
 
       document.getElementById("isListe").innerHTML = ISLER.map(x => {
@@ -588,9 +642,9 @@
           <button ${!sart || p.meslek === x.id ? "disabled" : ""} onclick="isSec('${x.id}')">${p.meslek === x.id ? "Aktif" : "Geç"}</button></div>`;
       }).join("");
 
-      document.getElementById("galeriListe").innerHTML = GALERI.map(a => `<div class="item">
+      document.getElementById("galeriListe").innerHTML = GALERI.map(a => `<div class="item ${a.yon}">
         <div><strong>${a.ad}</strong> <span class="muted">(${p.araclar.filter(x => x === a.ad).length})</span></div>
-        <div class="row"><strong>${PARA(a.fiyat)}</strong><span class="${a.deg >= 0 ? "up" : "down"}">${a.deg >= 0 ? "+" : ""}${a.deg}%</span>
+        <div class="row"><strong>${PARA(a.fiyat)}</strong><span class="${a.deg >= 0 ? "up" : "down"}">${a.deg >= 0 ? "▲+" : "▼"}${a.deg}%</span>
         <button class="primary" onclick="aracAl('${a.id}')">Al</button></div></div>`).join("");
 
       document.getElementById("emlakListe").innerHTML = EMLAK.map(e => `<div class="item">
@@ -601,16 +655,17 @@
         <div><strong>${t.ad}</strong> <span class="muted">(${t.tur})</span></div>
         <button class="primary" onclick="teknoAl('${t.id}')">Al (${PARA(t.fiyat)})</button></div>`).join("");
 
-      document.getElementById("oyuncuListe").innerHTML = Object.entries(veri.oyuncular).map(([k, v]) => `<div class="item">
+      document.getElementById("oyuncuListe").innerHTML = oyuncular.map(([k, v]) => `<div class="item">
         <div><strong>${k}</strong><div class="muted">Nakit: ${PARA(v.nakit)} • Borç: ${PARA(v.borc)}</div></div></div>`).join("");
     }
 
     setInterval(() => {
       sayac -= 1;
+      if (sayac % 3 === 0) miniIdx += 1;
       if (sayac <= 0) {
         sayac = 10;
-        BORSA.forEach(h => { const d = Number((Math.random()*10-5).toFixed(1)); h.deg = d; h.fiyat = Math.max(50, Math.round(h.fiyat*(1+d/100))); });
-        GALERI.forEach(a => { const d = Number((Math.random()*8-4).toFixed(1)); a.deg = d; a.fiyat = Math.max(Math.round(a.baz*0.7), Math.round(a.fiyat*(1+d/100))); });
+        BORSA.forEach(h => { const d = Number((Math.random()*10-5).toFixed(1)); h.deg = d; h.yon = d >= 0 ? "pulse-up" : "pulse-down"; h.fiyat = Math.max(50, Math.round(h.fiyat*(1+d/100))); });
+        GALERI.forEach(a => { const d = Number((Math.random()*8-4).toFixed(1)); a.deg = d; a.yon = d >= 0 ? "pulse-up" : "pulse-down"; a.fiyat = Math.max(Math.round(a.baz*0.7), Math.round(a.fiyat*(1+d/100))); });
       }
       const s = document.getElementById("piyasaSayac"); if (s) s.textContent = sayac + "s";
 
