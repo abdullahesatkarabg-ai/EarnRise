@@ -335,7 +335,7 @@
   <div class="overlay" id="phoneOverlay" onclick="if(event.target===this) telefonKapat()">
     <div class="phone-frame">
       <div style="display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;padding:0 4px;">
-        <span id="phoneSaat">20:59</span><span>EarnPhone OS</span>
+        <span id="phoneSaat">21:04</span><span>EarnPhone OS</span>
         <button style="padding:3px 8px;font-size:11px;" onclick="telefonKapat()">Kapat</button>
       </div>
       <div class="phone-screen" id="phoneScreen"></div>
@@ -354,48 +354,39 @@
     import { getDatabase, ref, onValue, update, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
     const firebaseConfig = {
-      apiKey: "BURAYA_API_KEY",
-      authDomain: "BURAYA_AUTH_DOMAIN",
-      databaseURL: "BURAYA_DATABASE_URL",
-      projectId: "BURAYA_PROJECT_ID",
-      appId: "BURAYA_APP_ID"
+      apiKey: "AIzaSyDmwuQ1q0uYB7C9mhUXuamzEKoa4HerTyc",
+      authDomain: "earnrise-b2029.firebaseapp.com",
+      databaseURL: "https://earnrise-b2029-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "earnrise-b2029",
+      storageBucket: "earnrise-b2029.firebasestorage.app",
+      messagingSenderId: "634796543502",
+      appId: "1:634796543502:web:a10fb54c98c97bc90b765f",
+      measurementId: "G-Z58QJMZD28"
     };
 
-    const isConfigValid =
-      Boolean(firebaseConfig.apiKey) &&
-      Boolean(firebaseConfig.authDomain) &&
-      Boolean(firebaseConfig.projectId) &&
-      !Object.values(firebaseConfig).some((v) => String(v).startsWith("BURAYA_"));
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
 
-    let auth = null, db = null, googleUser = null, unsubRoom = null;
+    let googleUser = null, unsubRoom = null;
 
-    if (isConfigValid) {
-      const app = initializeApp(firebaseConfig);
-      auth = getAuth(app);
-      if (firebaseConfig.databaseURL) db = getDatabase(app);
-
-      onAuthStateChanged(auth, (user) => {
-        googleUser = user;
-        const badge = document.getElementById("googleBadge");
-        const nameInput = document.getElementById("loginName");
-        if (user) {
-          badge?.classList.add("show");
-          const accEl = document.getElementById("googleAccountText");
-          if (accEl) accEl.textContent = "Google: " + (user.email || user.displayName || user.uid);
-          if (nameInput && !nameInput.value.trim() && user.displayName) nameInput.value = user.displayName;
-        } else {
-          badge?.classList.remove("show");
-        }
-      });
-    }
+    onAuthStateChanged(auth, (user) => {
+      googleUser = user;
+      const badge = document.getElementById("googleBadge");
+      const nameInput = document.getElementById("loginName");
+      if (user) {
+        badge?.classList.add("show");
+        const accEl = document.getElementById("googleAccountText");
+        if (accEl) accEl.textContent = "Google: " + (user.email || user.displayName || user.uid);
+        if (nameInput && !nameInput.value.trim() && user.displayName) nameInput.value = user.displayName;
+      } else {
+        badge?.classList.remove("show");
+      }
+    });
 
     window.googleGiris = async () => {
       const err = document.getElementById("loginError");
       if (err) err.textContent = "";
-      if (!isConfigValid || !auth) {
-        if (err) err.textContent = "firebaseConfig içindeki BURAYA_* alanlarını kendi bilgilerinle doldur.";
-        return;
-      }
       try {
         await signInWithPopup(auth, new GoogleAuthProvider());
       } catch (e) {
