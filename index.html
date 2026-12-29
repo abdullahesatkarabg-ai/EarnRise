@@ -3,1243 +3,289 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EarnRises Simulator</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>EarnRises Simulator - Online</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-
     :root {
-      --bg: #050914;
-      --panel: rgba(13, 22, 41, 0.86);
-      --card: rgba(21, 35, 64, 0.82);
-      --border: rgba(96, 165, 250, 0.22);
-      --text: #f1f5ff;
-      --muted: #94a9cf;
-      --accent: #22c55e;
-      --danger: #ef4444;
-      --info: #38bdf8;
-      --gold: #f59e0b;
-      --purple: #a855f7;
+      --bg: #070b14; --panel: #10192b; --card: #17233c; --text: #eef3ff;
+      --muted: #93a6cb; --accent: #22c55e; --danger: #ef4444; --info: #38bdf8;
+      --gold: #f59e0b; --border: #26385c;
     }
-
-    * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    html, body {
-      margin: 0;
-      min-height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      overflow-x: hidden;
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); padding: 16px; }
+    .box { max-width: 980px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input, select, button {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-size: 14px;
     }
-
-    /* Animated Canvas & City Artwork Backdrop */
-    #bgCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    .city-svg-layer {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 36vh;
-      min-height: 190px;
-      z-index: 1;
-      pointer-events: none;
-      opacity: 0.55;
-      filter: drop-shadow(0 -12px 32px rgba(56, 189, 248, 0.14));
-      animation: skylineDrift 14s ease-in-out infinite alternate;
-    }
-
-    @keyframes skylineDrift {
-      0% { transform: translateY(0px) scale(1); }
-      100% { transform: translateY(-6px) scale(1.01); }
-    }
-
-    .app-layer {
-      position: relative;
-      z-index: 5;
-      min-height: 100vh;
-      padding-bottom: 104px;
-    }
-
-    .glass {
-      background: var(--panel);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      box-shadow: 0 20px 55px rgba(2, 6, 18, 0.6);
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 16px;
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
-    }
-
-    .card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(56, 189, 248, 0.45);
-    }
-
-    .cash-glow {
-      color: var(--accent);
-      text-shadow: 0 0 18px rgba(34, 197, 94, 0.45);
-    }
-
-    /* Price Pulse Animations */
-    .pulse-up { animation: pulseUp 0.95s ease; }
-    .pulse-down { animation: pulseDown 0.95s ease; }
-
-    @keyframes pulseUp {
-      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.75); border-color: #22c55e; background: rgba(34, 197, 94, 0.16); }
-      100% { box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); }
-    }
-
-    @keyframes pulseDown {
-      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); border-color: #ef4444; background: rgba(239, 68, 68, 0.16); }
-      100% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
-    }
-
-    /* Section Transitions */
-    .section-view { display: none; }
-    .section-view.active {
-      display: grid;
-      animation: sectionEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    @keyframes sectionEnter {
-      from { opacity: 0; transform: translateY(14px) scale(0.99); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    /* Continuous Ticker Tape */
-    .ticker-box {
-      overflow: hidden;
-      position: relative;
-      border-radius: 14px;
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      background: rgba(5, 11, 24, 0.78);
-      padding: 9px 0;
-    }
-
-    .ticker-track {
-      display: inline-flex;
-      gap: 12px;
-      padding-left: 14px;
-      white-space: nowrap;
-      animation: tickerMove 28s linear infinite;
-    }
-
-    .ticker-track:hover { animation-play-state: paused; }
-
-    @keyframes tickerMove {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-
-    /* Slide-Out Menu Drawer */
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 18, 0.72);
-      backdrop-filter: blur(6px);
-      z-index: 120;
-      display: none;
-    }
-    .drawer-backdrop.open { display: block; }
-
-    .drawer-panel {
-      position: fixed;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      width: min(360px, 92vw);
-      background: #0b1426;
-      border-left: 1px solid var(--border);
-      z-index: 130;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      transform: translateX(100%);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      overflow-y: auto;
-    }
-    .drawer-panel.open { transform: translateX(0); }
-
-    /* Bottom Dock (Only inside game) */
-    .bottom-dock {
-      position: fixed;
-      left: 12px;
-      right: 12px;
-      bottom: 12px;
-      z-index: 90;
-      border-radius: 22px;
-      padding: 7px;
-      display: none;
-      gap: 6px;
-      overflow-x: auto;
-      justify-content: center;
-    }
-    .bottom-dock.show { display: flex; }
-
-    .dock-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      padding: 8px 12px;
-      border-radius: 14px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-      background: rgba(15, 25, 48, 0.65);
-      border: 1px solid transparent;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .dock-btn.active {
-      color: #fff;
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.32), rgba(34, 197, 94, 0.22));
-      border-color: rgba(56, 189, 248, 0.65);
-      transform: translateY(-3px);
-    }
-
-    /* 360 Loader & Overlays */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 16, 0.86);
-      backdrop-filter: blur(10px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 160;
-    }
-    .modal-overlay.open { display: flex; }
-
-    .ring-360 {
-      width: 84px;
-      height: 84px;
-      border-radius: 999px;
-      border: 6px solid rgba(56, 189, 248, 0.2);
-      border-top-color: #38bdf8;
-      border-right-color: #22c55e;
-      animation: spin360 0.95s linear infinite;
-      box-shadow: 0 0 36px rgba(56, 189, 248, 0.4);
-    }
-
-    @keyframes spin360 {
-      0% { transform: rotate(0deg) scale(1); }
-      50% { transform: rotate(180deg) scale(1.08); }
-      100% { transform: rotate(360deg) scale(1); }
-    }
-
-    /* Animated Family Stage */
-    .family-stage {
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(56, 189, 248, 0.14), rgba(34, 197, 94, 0.12));
-      border: 1px solid rgba(192, 132, 252, 0.35);
-      border-radius: 20px;
-      padding: 20px;
-      position: relative;
-      overflow: hidden;
-    }
-    .actor-float {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      animation: actorFloat 2.1s ease-in-out infinite;
-    }
-    .actor-float:nth-child(2) { animation-delay: 0.25s; }
-    .actor-float:nth-child(3) { animation-delay: 0.5s; }
-    @keyframes actorFloat {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-8px) scale(1.08); }
-    }
-
-    /* Animated Phone */
-    .phone-shell {
-      width: min(380px, 95vw);
-      height: min(690px, 90vh);
-      background: #050913;
-      border: 6px solid #2b3c5e;
-      border-radius: 38px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.78);
-      animation: sectionEnter 0.24s ease;
-    }
-    .phone-notch {
-      width: 112px;
-      height: 18px;
-      background: #141f38;
-      border-radius: 0 0 14px 14px;
-      margin: -14px auto 2px;
-    }
-    .phone-screen {
-      flex: 1;
-      overflow-y: auto;
-      border-radius: 22px;
-      padding: 12px;
-      background: linear-gradient(180deg, #132242 0%, #091122 100%);
-      border: 1px solid rgba(96, 165, 250, 0.25);
-      display: grid;
-      gap: 10px;
-      align-content: start;
-    }
-
-    /* Toast */
-    .toast-stack {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      z-index: 220;
-      display: grid;
-      gap: 8px;
-      max-width: 340px;
-    }
-    .toast-msg {
-      background: rgba(11, 20, 40, 0.95);
-      border: 1px solid rgba(56, 189, 248, 0.55);
-      color: #f8fafc;
-      padding: 11px 14px;
-      border-radius: 14px;
-      font-size: 13px;
-      font-weight: 600;
-      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.5);
-      animation: sectionEnter 0.22s ease;
-    }
-
-    .btn {
-      border-radius: 12px;
-      padding: 9px 14px;
-      font-weight: 700;
-      font-size: 13px;
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      background: rgba(30, 46, 82, 0.85);
-      color: #f8fafc;
-      cursor: pointer;
-      transition: transform 0.15s ease, filter 0.15s ease;
-    }
-    .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.12); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-green { background: #22c55e; color: #052e16; border: none; }
-    .btn-blue { background: linear-gradient(135deg, #2563eb, #06b6d4); color: #fff; border: none; }
-    .btn-amber { background: #f59e0b; color: #1c1917; border: none; }
-    .btn-purple { background: #a855f7; color: #fff; border: none; }
-    .btn-red { background: #ef4444; color: #fff; border: none; }
+    button { cursor: pointer; font-weight: 700; }
+    button.primary { background: var(--accent); color: #052e16; border: none; }
+    .google-btn { background: #fff; color: #0f172a; border: none; padding: 12px 16px; border-radius: 12px; font-weight: 800; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .cash { color: var(--accent); font-weight: 800; }
+    .err { color: var(--danger); font-size: 13px; }
   </style>
 </head>
 <body>
-  <!-- Layered Animated Background Scenery -->
-  <canvas id="bgCanvas"></canvas>
-  <svg class="city-svg-layer" viewBox="0 0 1440 360" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35" />
-        <stop offset="100%" stop-color="#050914" stop-opacity="0.95" />
-      </linearGradient>
-    </defs>
-    <rect x="0" y="210" width="1440" height="150" fill="url(#skyGrad)" />
-    <path d="M0 360 L0 230 L65 230 L65 170 L125 170 L125 250 L190 250 L190 120 L275 120 L275 220 L340 220 L340 155 L420 155 L420 260 L495 260 L495 95 L595 95 L595 215 L670 215 L670 140 L765 140 L765 240 L840 240 L840 110 L945 110 L945 225 L1025 225 L1025 160 L1120 160 L1120 245 L1200 245 L1200 130 L1315 130 L1315 220 L1440 220 L1440 360 Z" fill="#0c1730" stroke="rgba(56,189,248,0.35)" stroke-width="2" />
-    <g fill="rgba(56,189,248,0.45)">
-      <rect x="208" y="140" width="10" height="16" rx="2" />
-      <rect x="228" y="140" width="10" height="16" rx="2" />
-      <rect x="248" y="140" width="10" height="16" rx="2" />
-      <rect x="518" y="118" width="12" height="18" rx="2" />
-      <rect x="542" y="118" width="12" height="18" rx="2" />
-      <rect x="566" y="118" width="12" height="18" rx="2" />
-      <rect x="866" y="135" width="11" height="16" rx="2" />
-      <rect x="890" y="135" width="11" height="16" rx="2" />
-      <rect x="914" y="135" width="11" height="16" rx="2" />
-      <rect x="1226" y="155" width="12" height="18" rx="2" />
-      <rect x="1252" y="155" width="12" height="18" rx="2" />
-      <rect x="1278" y="155" width="12" height="18" rx="2" />
-    </g>
-  </svg>
-
-  <div class="toast-stack" id="toastStack"></div>
-
-  <!-- 360° Yükleme & Hoş Geldiniz -->
-  <div class="modal-overlay" id="entryOverlay">
-    <div class="glass w-full max-w-md rounded-3xl p-7 text-center grid gap-4">
-      <div id="spinnerStage" class="grid justify-items-center gap-3">
-        <div class="ring-360"></div>
-        <div class="text-lg font-extrabold text-sky-300">Odaya Bağlanılıyor...</div>
-        <div class="text-xs text-slate-400">360° piyasa senkronizasyonu ve oda kaydı hazırlanıyor.</div>
-      </div>
-      <div id="welcomeStage" class="hidden grid gap-3">
-        <div class="text-4xl">🏙️</div>
-        <h2 class="text-2xl font-extrabold text-emerald-400">Emlak Simulator'a hoş geldiniz.</h2>
-        <p class="text-sm text-slate-300">Başlangıç nakdin <strong class="cash-glow">₺1.000</strong>. Aynı Oda Kimliği ile arkadaşlarınla aynı odada oynayabilirsin.</p>
-        <div class="grid grid-cols-2 gap-2 pt-2">
-          <button class="btn btn-blue" onclick="openTutorialFromWelcome()">📘 Öğretici</button>
-          <button class="btn btn-green" onclick="closeEntryOverlay()">Oyuna Başla</button>
-        </div>
-      </div>
+  <div class="box">
+    <!-- ZORUNLU GOOGLE GİRİŞ EKRANI -->
+    <div class="card" id="authScreen" style="max-width:480px;margin:10vh auto;text-align:center;display:grid;gap:14px;">
+      <h1 style="margin:0;">EarnRises Simulator</h1>
+      <div class="muted">Devam etmek için Google hesabınla giriş yapmalısın. Misafir girişi kapalıdır.</div>
+      <button class="google-btn" id="googleLoginBtn">G Google ile Giriş Yap</button>
+      <div class="err" id="authError"></div>
     </div>
-  </div>
 
-  <!-- Öğretici Modalı -->
-  <div class="modal-overlay" id="tutorialModal" onclick="if(event.target===this) closeTutorial()">
-    <div class="glass w-full max-w-2xl rounded-3xl p-6 grid gap-4 max-h-[88vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h2 class="text-xl font-extrabold">📘 Hızlı Öğretici</h2>
-        <button class="btn" onclick="closeTutorial()">Kapat</button>
-      </div>
-      <div class="grid sm:grid-cols-2 gap-3 text-sm">
-        <div class="card p-3.5"><strong class="text-emerald-400">₺1.000 Başlangıç:</strong> İş Yap butonu 5 saniyede bir kazandırır.</div>
-        <div class="card p-3.5"><strong class="text-sky-300">Üni & İşler:</strong> Sadece Şehir Kuryesi ücretsizdir; üst işler diploma ve giriş bedeli ister.</div>
-        <div class="card p-3.5"><strong class="text-amber-300">Banka & Hapis:</strong> 5 dk içinde ödenmeyen kredi 10–60 dk hapis cezası getirir.</div>
-        <div class="card p-3.5"><strong class="text-purple-300">Telefon (P) & Aile:</strong> Transfer, oda mesajları ve animasyonlu aile sahnesi seni bekliyor.</div>
-      </div>
-      <button class="btn btn-green w-full" onclick="closeTutorial()">Anladım</button>
-    </div>
-  </div>
-
-  <!-- Slide-Out Menu Drawer -->
-  <div class="drawer-backdrop" id="menuBackdrop" onclick="closeMenuDrawer()"></div>
-  <aside class="drawer-panel" id="menuDrawer">
-    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-      <div>
-        <div class="text-xs text-sky-400 font-bold uppercase">EarnRises Menü</div>
-        <div class="text-base font-extrabold" id="drawerRoomLabel">Oda: -</div>
-      </div>
-      <button class="btn" onclick="closeMenuDrawer()">✕</button>
-    </div>
-    <button class="btn text-left" onclick="navTo('ozet');closeMenuDrawer()">📋 Özet</button>
-    <button class="btn text-left" onclick="navTo('borsa');closeMenuDrawer()">📈 Borsa</button>
-    <button class="btn text-left" onclick="navTo('kariyer');closeMenuDrawer()">🎓 Üni/İş</button>
-    <button class="btn text-left" onclick="navTo('galeri');closeMenuDrawer()">🚗 Galeri</button>
-    <button class="btn text-left" onclick="navTo('emlak');closeMenuDrawer()">🏠 Emlak</button>
-    <button class="btn text-left" onclick="navTo('tekno');closeMenuDrawer()">📱 Teknoloji</button>
-    <button class="btn text-left" onclick="navTo('banka');closeMenuDrawer()">🏦 Banka</button>
-    <button class="btn text-left" onclick="navTo('aile');closeMenuDrawer()">❤️ Aile</button>
-    <button class="btn text-left" onclick="navTo('coklu');closeMenuDrawer()">👥 Çoklu</button>
-    <hr class="border-slate-800 my-1" />
-    <button class="btn btn-blue text-left" onclick="closeMenuDrawer();openPhone()">📱 Telefonu Aç (P)</button>
-    <button class="btn text-left" onclick="closeMenuDrawer();openTutorial()">📘 Öğretici</button>
-    <button class="btn btn-red text-left" onclick="closeMenuDrawer();exitToLogin()">🚪 Odadan Çık</button>
-  </aside>
-
-  <!-- GİRİŞ EKRANI (Tek/Çoklu ayrımı YOK, varsayılan oda YOK) -->
-  <div class="app-layer flex items-center justify-center p-4" id="loginScreen">
-    <div class="glass w-full max-w-xl rounded-3xl p-6 sm:p-8 grid gap-5">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <span class="text-xs font-extrabold uppercase tracking-widest text-sky-400">Çok Oyunculu Şehir Ekonomisi</span>
-          <h1 class="text-3xl font-extrabold mt-1">EarnRises Simulator</h1>
-          <p class="text-sm text-slate-300 mt-1">Başlangıç nakdi <strong class="cash-glow">₺1.000</strong>. Oyuncu adını ve Oda Kimliği'ni girip aynı odaya katıl.</p>
-        </div>
-        <div class="text-4xl">🌆</div>
-      </div>
-
-      <div class="grid sm:grid-cols-2 gap-3">
-        <div class="grid gap-1.5">
-          <label class="text-xs font-semibold text-slate-300">Oyuncu Adı</label>
-          <input id="playerNameInput" autocomplete="off" placeholder="Adını yaz..." class="rounded-xl bg-slate-950/80 border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-sky-400" />
-        </div>
-        <div class="grid gap-1.5">
-          <label class="text-xs font-semibold text-slate-300">Oda Kimliği</label>
-          <input id="roomIdInput" autocomplete="off" placeholder="Örn: KUZEN-9" class="rounded-xl bg-slate-950/80 border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-sky-400" />
-        </div>
-      </div>
-
-      <button class="btn w-full py-3 bg-white text-slate-950 font-extrabold flex items-center justify-center gap-2.5" onclick="signInGoogle()">
-        <svg class="w-4 h-4" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
-          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
-          <path fill="#FBBC05" d="M5.27 14.29c-.24-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
-          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
-        </svg>
-        Google ile Giriş Yap
-      </button>
-
-      <div class="grid sm:grid-cols-2 gap-2.5">
-        <button class="btn btn-green py-3" onclick="joinRoom('direct')">Odaya Katıl</button>
-        <button class="btn py-3" onclick="joinRoom('guest')">Misafir / Giriş Yapmadan Gir</button>
-      </div>
-
-      <div id="authNotice" class="text-xs text-slate-300 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-        Google ile bağlanabilir veya giriş yapmadan kendi adın ve Oda Kimliği ile odaya girebilirsin.
-      </div>
-    </div>
-  </div>
-
-  <!-- OYUN EKRANI -->
-  <div class="app-layer hidden max-w-7xl mx-auto px-3 sm:px-5 pt-4 grid gap-4" id="gameScreen">
-    <!-- Top Bar with Prominent Oda Kimliği -->
-    <header class="glass rounded-3xl p-4 sm:p-5 grid gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3 flex-wrap">
-          <button class="btn" onclick="openMenuDrawer()">☰ Menü</button>
+    <!-- OYUN EKRANI -->
+    <div id="gameScreen" style="display:none;gap:14px;" class="box">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
           <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-lg font-extrabold">EarnRises Simulator</span>
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/50" id="topRoomBadge">Oda: -</span>
-              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/40" id="topPlayerBadge">-</span>
-            </div>
-            <div class="text-xs text-slate-400 mt-0.5" id="topJobLine">Meslek: Şehir Kuryesi</div>
+            <strong>Oda Kodu: <span id="roomCodeText">-</span></strong>
+            <div class="muted" id="onlineStatus">Firebase bağlantısı kuruluyor...</div>
+          </div>
+          <div class="row">
+            <button id="copyRoomBtn">Kodu Kopyala</button>
+            <button id="newRoomBtn">Yeni Oda Aç</button>
+            <button id="logoutBtn">Çıkış</button>
           </div>
         </div>
-
-        <div class="flex flex-wrap gap-2">
-          <button class="btn btn-green" id="workBtn" onclick="doWork()">💼 İş Yap</button>
-          <button class="btn btn-blue" onclick="openPhone()">📱 Telefon (P)</button>
-          <button class="btn" onclick="openTutorial()">📘 Öğretici</button>
-          <button class="btn btn-red" onclick="exitToLogin()">Çıkış</button>
+        <div class="row" style="margin-top:12px;">
+          <input id="playerNameInput" placeholder="Oyuncu adı" />
+          <button id="saveNameBtn">Adı Kaydet</button>
+          <span class="muted">Nakit: <strong class="cash" id="myCash">₺1.000</strong></span>
+          <button class="primary" id="workBtn">İş Yap (+₺450)</button>
         </div>
       </div>
 
-      <!-- Animated Ticker Tape Across ALL Stocks -->
-      <div class="ticker-box">
-        <div class="ticker-track" id="tickerTrack"></div>
-      </div>
-    </header>
+      <div class="grid">
+        <div class="card">
+          <h3 style="margin:0 0 10px;">Odadaki Oyuncular (Canlı)</h3>
+          <div id="playersList" style="display:grid;gap:8px;"></div>
+        </div>
 
-    <!-- ÖZET -->
-    <section class="section-view active gap-4" id="sec-ozet">
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div class="card p-4">
-          <div class="text-xs text-slate-400">Nakit Para</div>
-          <div class="text-2xl font-extrabold cash-glow mt-1" id="statCash">₺1.000</div>
-        </div>
-        <div class="card p-4">
-          <div class="text-xs text-slate-400">Kredi Borcu</div>
-          <div class="text-2xl font-extrabold text-amber-400 mt-1" id="statLoan">₺0</div>
-          <div class="text-xs text-slate-400 mt-0.5" id="statLoanTimer">Vade yok</div>
-        </div>
-        <div class="card p-4">
-          <div class="text-xs text-slate-400">Hapis Cezası</div>
-          <div class="text-2xl font-extrabold text-rose-400 mt-1" id="statPrison">Serbest</div>
-        </div>
-        <div class="card p-4">
-          <div class="text-xs text-slate-400">Net Varlık</div>
-          <div class="text-2xl font-extrabold text-sky-300 mt-1" id="statNet">₺1.000</div>
-        </div>
-        <div class="card p-4">
-          <div class="text-xs text-slate-400">Odadaki Oyuncu</div>
-          <div class="text-2xl font-extrabold text-purple-300 mt-1" id="statRoomCount">1</div>
-        </div>
-      </div>
-
-      <div class="grid lg:grid-cols-2 gap-4">
-        <div class="glass rounded-3xl p-5 grid gap-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-lg font-extrabold">👥 Odadaki Canlı Oyuncular</h3>
-            <span class="text-xs text-sky-300 font-bold" id="ozetRoomCode">-</span>
+        <div class="card">
+          <h3 style="margin:0 0 10px;">Para Transferi</h3>
+          <div class="row">
+            <select id="targetPlayer" style="flex:1;"></select>
+            <input id="transferAmount" type="number" min="1" placeholder="Tutar ₺" style="width:120px;" />
+            <button class="primary" id="sendBtn">Gönder</button>
           </div>
-          <div class="grid gap-2.5" id="ozetPlayersList"></div>
-        </div>
-
-        <div class="glass rounded-3xl p-5 grid gap-3">
-          <h3 class="text-lg font-extrabold">🧾 Oda Kayıtları</h3>
-          <div class="grid gap-2 max-h-72 overflow-y-auto" id="ozetLogs"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- BORSA -->
-    <section class="section-view gap-4" id="sec-borsa">
-      <div class="glass rounded-3xl p-5 grid gap-4">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <h3 class="text-lg font-extrabold">📈 Canlı Borsa (10s Yenileme)</h3>
-          <span class="px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-900 text-sky-300 border border-sky-400/30" id="marketTimer">10s</span>
-        </div>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3" id="stockGrid"></div>
-      </div>
-    </section>
-
-    <!-- ÜNİ / İŞ -->
-    <section class="section-view gap-4" id="sec-kariyer">
-      <div class="grid lg:grid-cols-2 gap-4">
-        <div class="glass rounded-3xl p-5 grid gap-3">
-          <h3 class="text-lg font-extrabold">🎓 Üniversiteler (5–25 dk)</h3>
-          <div class="grid gap-2.5" id="uniGrid"></div>
-        </div>
-        <div class="glass rounded-3xl p-5 grid gap-3">
-          <h3 class="text-lg font-extrabold">💼 İşler (Sadece Şehir Kuryesi Ücretsiz)</h3>
-          <div class="grid gap-2.5" id="jobGrid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- GALERİ -->
-    <section class="section-view gap-4" id="sec-galeri">
-      <div class="glass rounded-3xl p-5 grid gap-3">
-        <h3 class="text-lg font-extrabold">🚗 Oto Galeri</h3>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3" id="carGrid"></div>
-      </div>
-    </section>
-
-    <!-- EMLAK -->
-    <section class="section-view gap-4" id="sec-emlak">
-      <div class="glass rounded-3xl p-5 grid gap-3">
-        <h3 class="text-lg font-extrabold">🏠 Emlak Piyasası</h3>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3" id="estateGrid"></div>
-      </div>
-    </section>
-
-    <!-- TEKNOLOJİ -->
-    <section class="section-view gap-4" id="sec-tekno">
-      <div class="glass rounded-3xl p-5 grid gap-3">
-        <h3 class="text-lg font-extrabold">📱 Telefon & Teknoloji</h3>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3" id="techGrid"></div>
-      </div>
-    </section>
-
-    <!-- BANKA -->
-    <section class="section-view gap-4" id="sec-banka">
-      <div class="grid lg:grid-cols-2 gap-4">
-        <div class="glass rounded-3xl p-5 grid gap-4">
-          <h3 class="text-lg font-extrabold">🏦 Mesleğe Göre Kredi</h3>
-          <div class="card p-4 grid gap-3">
-            <div class="flex items-center justify-between text-sm">
-              <span>Kredi Limitin:</span>
-              <strong class="text-sky-300" id="loanLimitText">₺20.000</strong>
-            </div>
-            <input type="range" id="loanSlider" min="500" max="20000" step="500" value="1000" class="w-full accent-amber-400" oninput="syncLoanSlider()" />
-            <div class="flex items-center justify-between text-sm">
-              <span>Seçilen: <strong class="text-amber-400" id="loanSliderVal">₺1.000</strong></span>
-              <span class="text-xs text-slate-400">5 dk ödenmezse 10–60 dk hapis</span>
-            </div>
-            <div class="flex gap-2 flex-wrap">
-              <button class="btn btn-amber flex-1" onclick="takeLoan()">Kredi Çek</button>
-              <button class="btn btn-green flex-1" onclick="payLoan()">Borç Öde</button>
-            </div>
+          <h3 style="margin:16px 0 10px;">Oda Sohbeti (Canlı)</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="chatInput" placeholder="Mesaj yaz..." style="flex:1;" />
+            <button id="sendChatBtn">Yolla</button>
           </div>
+          <div id="chatList" style="display:grid;gap:6px;max-height:220px;overflow:auto;"></div>
         </div>
-
-        <div class="glass rounded-3xl p-5 grid gap-3">
-          <h3 class="text-lg font-extrabold">💸 Oyuncular Arası Transfer</h3>
-          <select id="bankTarget" class="rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm"></select>
-          <input id="bankAmount" type="number" min="1" placeholder="Tutar (₺)" class="rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-sm" />
-          <button class="btn btn-blue" onclick="transferCash('bankTarget', 'bankAmount')">Gönder</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- AİLE -->
-    <section class="section-view gap-4" id="sec-aile">
-      <div class="glass rounded-3xl p-5 grid gap-4">
-        <h3 class="text-lg font-extrabold">❤️ Aile, Flört, Evlilik & Çocuk Sahnesi</h3>
-        <div class="family-stage flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-3 text-4xl" id="familyActors"></div>
-          <div class="grid gap-1">
-            <div class="font-extrabold text-lg" id="familyStatusText">Bekar</div>
-            <div class="text-xs text-slate-300" id="familySubText">Her çocuk iş kazancına +%4 bonus ekler.</div>
-          </div>
-        </div>
-        <div class="grid md:grid-cols-2 gap-3" id="datingGrid"></div>
-        <button class="btn btn-purple" onclick="haveChild()">👶 Çocuk Sahibi Ol (₺6.500)</button>
-      </div>
-    </section>
-
-    <!-- ÇOKLU -->
-    <section class="section-view gap-4" id="sec-coklu">
-      <div class="glass rounded-3xl p-5 grid gap-3">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <h3 class="text-lg font-extrabold">👥 Oda Oyuncuları</h3>
-          <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-sky-500/20 text-sky-300" id="multiRoomBadge">-</span>
-        </div>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3" id="multiPlayersGrid"></div>
-      </div>
-    </section>
-  </div>
-
-  <!-- Alt Dock (Sadece oyun içinde) -->
-  <nav class="glass bottom-dock" id="bottomDock">
-    <button class="dock-btn active" data-sec="ozet" onclick="navTo('ozet')"><span>📋</span><span>Özet</span></button>
-    <button class="dock-btn" data-sec="borsa" onclick="navTo('borsa')"><span>📈</span><span>Borsa</span></button>
-    <button class="dock-btn" data-sec="kariyer" onclick="navTo('kariyer')"><span>🎓</span><span>Üni/İş</span></button>
-    <button class="dock-btn" data-sec="galeri" onclick="navTo('galeri')"><span>🚗</span><span>Galeri</span></button>
-    <button class="dock-btn" data-sec="emlak" onclick="navTo('emlak')"><span>🏠</span><span>Emlak</span></button>
-    <button class="dock-btn" data-sec="tekno" onclick="navTo('tekno')"><span>📱</span><span>Teknoloji</span></button>
-    <button class="dock-btn" data-sec="banka" onclick="navTo('banka')"><span>🏦</span><span>Banka</span></button>
-    <button class="dock-btn" data-sec="aile" onclick="navTo('aile')"><span>❤️</span><span>Aile</span></button>
-    <button class="dock-btn" data-sec="coklu" onclick="navTo('coklu')"><span>👥</span><span>Çoklu</span></button>
-  </nav>
-
-  <!-- Telefon Modalı -->
-  <div class="modal-overlay" id="phoneModal" onclick="if(event.target===this) closePhone()">
-    <div class="phone-shell">
-      <div class="phone-notch"></div>
-      <div class="flex items-center justify-between px-2 text-xs text-slate-300">
-        <span id="phoneClock">20:37</span>
-        <span class="font-bold">EarnPhone</span>
-        <button class="btn py-1 px-2 text-[11px]" onclick="closePhone()">Kapat</button>
-      </div>
-      <div class="phone-screen" id="phoneScreen"></div>
-      <div class="grid grid-cols-3 gap-1.5">
-        <button class="btn py-2 text-xs" onclick="phoneTab='banka';renderPhone()">Banka</button>
-        <button class="btn py-2 text-xs" onclick="phoneTab='mesaj';renderPhone()">Mesaj</button>
-        <button class="btn py-2 text-xs" onclick="phoneTab='kisiler';renderPhone()">Kişiler</button>
       </div>
     </div>
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getDatabase, ref, set, update, push, onValue, runTransaction
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-    // Optional Firebase Config hook (clean local fallback when unconfigured)
-    const FIREBASE_CONFIG = {
-      apiKey: "REPLACE_WITH_API_KEY",
-      authDomain: "REPLACE_WITH_PROJECT.firebaseapp.com",
-      databaseURL: "https://REPLACE_WITH_PROJECT-default-rtdb.firebaseio.com",
-      projectId: "REPLACE_WITH_PROJECT",
-      appId: "REPLACE_WITH_APP_ID"
+    // Kendi Firebase Console -> Project settings -> General -> Web app bilgilerini yaz
+    const firebaseConfig = {
+      apiKey: "BURAYA_API_KEY",
+      authDomain: "BURAYA_AUTH_DOMAIN",
+      databaseURL: "BURAYA_DATABASE_URL",
+      projectId: "BURAYA_PROJECT_ID",
+      appId: "BURAYA_APP_ID"
     };
 
-    const firebaseReady = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("REPLACE_");
-    let auth = null, rtdb = null, googleProvider = null;
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
 
-    if (firebaseReady) {
+    const PARA = (n) => "₺" + Math.round(Number(n) || 0).toLocaleString("tr-TR");
+
+    function odaKoduAlVeyaUret(zorlaYeni = false) {
+      const params = new URLSearchParams(location.search);
+      const urlRoom = (params.get("room") || "").trim().toUpperCase();
+      if (!zorlaYeni && urlRoom) return urlRoom;
+
+      const saved = localStorage.getItem("er_auto_room");
+      if (!zorlaYeni && saved) return saved;
+
+      const code = "ODA-" + Math.floor(1000 + Math.random() * 9000);
+      localStorage.setItem("er_auto_room", code);
+      const nextUrl = new URL(location.href);
+      nextUrl.searchParams.set("room", code);
+      history.replaceState({}, "", nextUrl);
+      return code;
+    }
+
+    let currentUser = null;
+    let roomId = odaKoduAlVeyaUret(false);
+    let roomPlayers = {};
+    let unsubPlayers = null;
+    let unsubMessages = null;
+    let lastWorkAt = 0;
+
+    function bindRoom(newRoomId) {
+      if (unsubPlayers) unsubPlayers();
+      if (unsubMessages) unsubMessages();
+      roomId = newRoomId;
+      document.getElementById("roomCodeText").textContent = roomId;
+
+      const playersRef = ref(db, `rooms/${roomId}/players`);
+      const messagesRef = ref(db, `rooms/${roomId}/messages`);
+      const connectedRef = ref(db, ".info/connected");
+
+      onValue(connectedRef, (snap) => {
+        const ok = snap.val() === true;
+        document.getElementById("onlineStatus").textContent = ok
+          ? "Çevrimiçi • Firebase Realtime Database bağlı"
+          : "Bağlantı bekleniyor...";
+      });
+
+      const myRef = ref(db, `rooms/${roomId}/players/${currentUser.uid}`);
+      runTransaction(myRef, (existing) => {
+        if (existing) {
+          return { ...existing, online: true, lastSeen: Date.now() };
+        }
+        return {
+          uid: currentUser.uid,
+          name: currentUser.displayName || "Google Oyuncusu",
+          cash: 1000,
+          online: true,
+          lastSeen: Date.now()
+        };
+      });
+
+      unsubPlayers = onValue(playersRef, (snap) => {
+        roomPlayers = snap.val() || {};
+        renderPlayers();
+      });
+
+      unsubMessages = onValue(messagesRef, (snap) => {
+        const raw = snap.val() || {};
+        const list = Object.values(raw).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 25);
+        document.getElementById("chatList").innerHTML = list
+          .map((m) => `<div class="item"><span><strong>${escapeHtml(m.sender)}:</strong> ${escapeHtml(m.text)}</span></div>`)
+          .join("");
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function renderPlayers() {
+      const entries = Object.entries(roomPlayers);
+      const me = roomPlayers[currentUser.uid];
+      if (me) {
+        document.getElementById("myCash").textContent = PARA(me.cash);
+        const inp = document.getElementById("playerNameInput");
+        if (document.activeElement !== inp) inp.value = me.name || "";
+      }
+
+      document.getElementById("playersList").innerHTML = entries.map(([uid, p]) => `
+        <div class="item">
+          <div>
+            <strong>${escapeHtml(p.name || "Oyuncu")}</strong> ${uid === currentUser.uid ? '<span class="muted">(Sen)</span>' : ""}
+            <div class="muted">${p.online ? "Çevrimiçi" : "Çevrimdışı"}</div>
+          </div>
+          <strong class="cash">${PARA(p.cash)}</strong>
+        </div>
+      `).join("");
+
+      const others = entries.filter(([uid]) => uid !== currentUser.uid);
+      document.getElementById("targetPlayer").innerHTML = others.length
+        ? others.map(([uid, p]) => `<option value="${uid}">${escapeHtml(p.name || uid)}</option>`).join("")
+        : `<option value="">Odada başka oyuncu yok</option>`;
+    }
+
+    document.getElementById("googleLoginBtn").addEventListener("click", async () => {
+      document.getElementById("authError").textContent = "";
       try {
-        const app = initializeApp(FIREBASE_CONFIG);
-        auth = getAuth(app);
-        rtdb = getDatabase(app);
-        googleProvider = new GoogleAuthProvider();
-        onAuthStateChanged(auth, (user) => {
-          if (user) {
-            document.getElementById("playerNameInput").value = user.displayName || user.email?.split("@")[0] || "";
-            document.getElementById("authNotice").textContent = "Google hesabı bağlı: " + (user.email || user.displayName);
-          }
-        });
-      } catch (e) {
-        console.warn("Firebase fallback:", e);
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      } catch (err) {
+        document.getElementById("authError").textContent = "Google giriş hatası: " + (err.message || err.code);
       }
-    }
+    });
 
-    // Animated City Particles Canvas
-    const canvas = document.getElementById("bgCanvas");
-    const ctx = canvas.getContext("2d");
-    const particles = Array.from({ length: 48 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: 1.2 + Math.random() * 2.4,
-      vx: (Math.random() - 0.5) * 0.00035,
-      vy: -0.0002 - Math.random() * 0.00045,
-      hue: Math.random() > 0.45 ? "56,189,248" : "34,197,94"
-    }));
+    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
 
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    resizeCanvas();
-    window.addEventListener("resize", resizeCanvas);
+    document.getElementById("copyRoomBtn").addEventListener("click", async () => {
+      const url = new URL(location.href);
+      url.searchParams.set("room", roomId);
+      await navigator.clipboard?.writeText(url.toString());
+      alert("Oda davet linki kopyalandı: " + roomId);
+    });
 
-    function drawBg() {
-      const grad = ctx.createRadialGradient(canvas.width * 0.5, canvas.height * 0.15, 40, canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.85);
-      grad.addColorStop(0, "#12264d");
-      grad.addColorStop(0.55, "#081022");
-      grad.addColorStop(1, "#040711");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    document.getElementById("newRoomBtn").addEventListener("click", () => {
+      bindRoom(odaKoduAlVeyaUret(true));
+    });
 
-      // Subtle glowing perspective grid
-      ctx.strokeStyle = "rgba(56,189,248,0.06)";
-      ctx.lineWidth = 1;
-      for (let x = 0; x < canvas.width; x += 64) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
-      }
-      for (let y = 0; y < canvas.height; y += 64) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-      }
+    document.getElementById("saveNameBtn").addEventListener("click", async () => {
+      const name = document.getElementById("playerNameInput").value.trim();
+      if (!name || !currentUser) return;
+      await update(ref(db, `rooms/${roomId}/players/${currentUser.uid}`), { name });
+    });
 
-      for (const pt of particles) {
-        pt.x += pt.vx;
-        pt.y += pt.vy;
-        if (pt.y < 0) pt.y = 1;
-        if (pt.x < 0) pt.x = 1;
-        if (pt.x > 1) pt.x = 0;
-        ctx.beginPath();
-        ctx.arc(pt.x * canvas.width, pt.y * canvas.height, pt.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${pt.hue},0.55)`;
-        ctx.fill();
-      }
-      requestAnimationFrame(drawBg);
-    }
-    drawBg();
+    document.getElementById("workBtn").addEventListener("click", async () => {
+      if (!currentUser || Date.now() - lastWorkAt < 5000) return;
+      lastWorkAt = Date.now();
+      await runTransaction(ref(db, `rooms/${roomId}/players/${currentUser.uid}/cash`), (c) => (Number(c) || 0) + 450);
+    });
 
-    const TL = (n) => "₺" + Math.round(Number(n) || 0).toLocaleString("tr-TR");
-    const WORK_CD = 5000;
-    const LOAN_MS = 5 * 60 * 1000;
+    document.getElementById("sendBtn").addEventListener("click", async () => {
+      const targetUid = document.getElementById("targetPlayer").value;
+      const amount = Number(document.getElementById("transferAmount").value);
+      if (!targetUid || targetUid === currentUser.uid || !amount || amount <= 0) return;
 
-    const UNIS = [
-      { id: "isletme", ad: "İşletme Fakültesi", harc: 3500, dk: 5 },
-      { id: "lojistik", ad: "Denizcilik & Filo", harc: 7500, dk: 10 },
-      { id: "muh", ad: "Mühendislik Fakültesi", harc: 16000, dk: 18 },
-      { id: "tip", ad: "Tıp Fakültesi", harc: 32000, dk: 25 }
-    ];
+      const senderCashRef = ref(db, `rooms/${roomId}/players/${currentUser.uid}/cash`);
+      const res = await runTransaction(senderCashRef, (c) => {
+        const cur = Number(c) || 0;
+        if (cur < amount) return;
+        return cur - amount;
+      });
+      if (!res.committed) return alert("Yetersiz bakiye.");
 
-    const JOBS = [
-      { id: "kurye", ad: "Şehir Kuryesi", maas: 260, bolum: null, giris: 0, limit: 20000 },
-      { id: "kafe", ad: "Kafe İşletmecisi", maas: 920, bolum: "isletme", giris: 2200, limit: 70000 },
-      { id: "kaptan", ad: "Filo Kaptanı", maas: 2400, bolum: "lojistik", giris: 6500, limit: 180000 },
-      { id: "muhendis", ad: "Sistem Mühendisi", maas: 6800, bolum: "muh", giris: 18000, limit: 550000 },
-      { id: "cerrah", ad: "Başhekim Cerrah", maas: 15500, bolum: "tip", giris: 38000, limit: 1400000 }
-    ];
+      await runTransaction(ref(db, `rooms/${roomId}/players/${targetUid}/cash`), (c) => (Number(c) || 0) + amount);
+      await push(ref(db, `rooms/${roomId}/messages`), {
+        sender: roomPlayers[currentUser.uid]?.name || "Sistem",
+        text: `${roomPlayers[targetUid]?.name || "Oyuncu"} oyuncusuna ${PARA(amount)} transfer edildi.`,
+        ts: Date.now()
+      });
+      document.getElementById("transferAmount").value = "";
+    });
 
-    const STOCKS = [
-      { kod: "ERN", ad: "EarnRises", fiyat: 320, deg: 0, pulse: "" },
-      { kod: "KZB", ad: "KuzenBank", fiyat: 180, deg: 0, pulse: "" },
-      { kod: "VCR", ad: "Vcarya", fiyat: 260, deg: 0, pulse: "" },
-      { kod: "KBR", ad: "Karabük Çelik", fiyat: 145, deg: 0, pulse: "" },
-      { kod: "SKY", ad: "Skyline Hava", fiyat: 490, deg: 0, pulse: "" },
-      { kod: "EML", ad: "Atlas Emlak", fiyat: 210, deg: 0, pulse: "" },
-      { kod: "AIX", ad: "Aether AI", fiyat: 880, deg: 0, pulse: "" },
-      { kod: "TEK", ad: "Nova Teknoloji", fiyat: 540, deg: 0, pulse: "" }
-    ];
+    document.getElementById("sendChatBtn").addEventListener("click", async () => {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text || !currentUser) return;
+      await push(ref(db, `rooms/${roomId}/messages`), {
+        sender: roomPlayers[currentUser.uid]?.name || currentUser.displayName || "Oyuncu",
+        text,
+        ts: Date.now()
+      });
+      input.value = "";
+    });
 
-    const CARS = [
-      { id: "c1", ad: "City Hatch", fiyat: 58000 },
-      { id: "c2", ad: "Terra SUV 4x4", fiyat: 165000 },
-      { id: "c3", ad: "Apex Coupe", fiyat: 420000 },
-      { id: "c4", ad: "Hyper EV", fiyat: 1250000 }
-    ];
-
-    const EMLAK = [
-      { id: "e1", ad: "Stüdyo Daire", fiyat: 120000, kira: 1200 },
-      { id: "e2", ad: "Rezidans 2+1", fiyat: 310000, kira: 3400 },
-      { id: "e3", ad: "Sahil Villası", fiyat: 890000, kira: 9800 },
-      { id: "e4", ad: "Plaza Katı", fiyat: 2100000, kira: 24000 }
-    ];
-
-    const TEKNO = [
-      { id: "t1", ad: "EarnPhone Mini", tur: "Telefon", fiyat: 4500 },
-      { id: "t2", ad: "EarnPhone Pro", tur: "Telefon", fiyat: 16500 },
-      { id: "t3", ad: "VcarBook Laptop", tur: "PC", fiyat: 34000 },
-      { id: "t4", ad: "Titan Rig", tur: "PC", fiyat: 78000 }
-    ];
-
-    const PARTNERS = [
-      { id: "deniz", ad: "Deniz", meslek: "Mimar", flort: 1200, dugun: 9500 },
-      { id: "selin", ad: "Selin", meslek: "Doktor", flort: 2200, dugun: 17500 },
-      { id: "mert", ad: "Mert", meslek: "Pilot", flort: 3000, dugun: 24000 }
-    ];
-
-    let roomId = "";
-    let playerName = "";
-    let phoneTab = "banka";
-    let marketSec = 10;
-    let roomData = { players: {}, messages: [] };
-
-    function toast(msg) {
-      const el = document.createElement("div");
-      el.className = "toast-msg";
-      el.textContent = msg;
-      document.getElementById("toastStack").appendChild(el);
-      setTimeout(() => el.remove(), 3200);
-    }
-
-    function defaultPlayer(name) {
-      return {
-        name,
-        cash: 1000,
-        loan: 0,
-        loanDueAt: 0,
-        prisonUntil: 0,
-        jobId: "kurye",
-        paidJobs: ["kurye"],
-        degrees: [],
-        activeStudy: null,
-        lastWorkAt: 0,
-        stocks: {},
-        cars: [],
-        estates: [],
-        tech: ["EarnPhone Mini"],
-        flirtWith: null,
-        spouse: null,
-        children: 0,
-        logs: ["₺1.000 başlangıç nakdi ile odaya katıldı."]
-      };
-    }
-
-    function saveRoom() {
-      if (!roomId) return;
-      localStorage.setItem("earnrises_room_" + roomId, JSON.stringify(roomData));
-      if (firebaseReady && rtdb) {
-        set(ref(rtdb, "rooms/" + roomId), roomData).catch(() => {});
-      }
-    }
-
-    function me() {
-      if (!roomData.players[playerName]) roomData.players[playerName] = defaultPlayer(playerName);
-      return roomData.players[playerName];
-    }
-
-    function logMsg(p, text) {
-      p.logs.unshift(text);
-      p.logs = p.logs.slice(0, 30);
-      roomData.messages.unshift({ from: "Sistem", text, at: Date.now() });
-      roomData.messages = roomData.messages.slice(0, 40);
-    }
-
-    window.signInGoogle = async () => {
-      if (!firebaseReady || !auth || !googleProvider) {
-        toast("Yerel mod aktif: oyuncu adını ve Oda Kimliği'ni yazıp odaya katılabilirsin.");
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (!user) {
+        document.getElementById("gameScreen").style.display = "none";
+        document.getElementById("authScreen").style.display = "grid";
         return;
       }
-      try {
-        const res = await signInWithPopup(auth, googleProvider);
-        document.getElementById("playerNameInput").value = res.user.displayName || res.user.email?.split("@")[0] || "";
-        toast("Google girişi başarılı.");
-      } catch {
-        toast("Google girişi iptal edildi.");
-      }
-    };
-
-    window.joinRoom = (mode) => {
-      const rawName = (document.getElementById("playerNameInput").value || "").trim();
-      const rawRoom = (document.getElementById("roomIdInput").value || "").trim().toUpperCase();
-      if (!rawRoom) return toast("Lütfen katılmak istediğin Oda Kimliği'ni yaz.");
-      playerName = rawName || (mode === "guest" ? "Misafir_" + Math.floor(100 + Math.random() * 900) : "Oyuncu_" + Math.floor(100 + Math.random() * 900));
-      roomId = rawRoom;
-
-      try {
-        const saved = JSON.parse(localStorage.getItem("earnrises_room_" + roomId) || "null");
-        roomData = saved && saved.players ? saved : { players: {}, messages: [] };
-      } catch {
-        roomData = { players: {}, messages: [] };
-      }
-      if (!roomData.players[playerName]) roomData.players[playerName] = defaultPlayer(playerName);
-      saveRoom();
-
-      if (firebaseReady && rtdb) {
-        onValue(ref(rtdb, "rooms/" + roomId), (snap) => {
-          const val = snap.val();
-          if (val && val.players) {
-            roomData = { players: val.players, messages: val.messages || [] };
-            if (!roomData.players[playerName]) roomData.players[playerName] = defaultPlayer(playerName);
-            renderAll();
-          }
-        });
-      }
-
-      document.getElementById("loginScreen").classList.add("hidden");
-      document.getElementById("gameScreen").classList.remove("hidden");
-      document.getElementById("bottomDock").classList.add("show");
-
-      const overlay = document.getElementById("entryOverlay");
-      document.getElementById("spinnerStage").classList.remove("hidden");
-      document.getElementById("welcomeStage").classList.add("hidden");
-      overlay.classList.add("open");
-
-      setTimeout(() => {
-        document.getElementById("spinnerStage").classList.add("hidden");
-        document.getElementById("welcomeStage").classList.remove("hidden");
-      }, 950);
-
-      navTo("ozet");
-      renderAll();
-    };
-
-    window.closeEntryOverlay = () => document.getElementById("entryOverlay").classList.remove("open");
-    window.openTutorial = () => document.getElementById("tutorialModal").classList.add("open");
-    window.openTutorialFromWelcome = () => { closeEntryOverlay(); openTutorial(); };
-    window.closeTutorial = () => document.getElementById("tutorialModal").classList.remove("open");
-    window.openMenuDrawer = () => { document.getElementById("menuBackdrop").classList.add("open"); document.getElementById("menuDrawer").classList.add("open"); };
-    window.closeMenuDrawer = () => { document.getElementById("menuBackdrop").classList.remove("open"); document.getElementById("menuDrawer").classList.remove("open"); };
-
-    window.exitToLogin = () => {
-      document.getElementById("bottomDock").classList.remove("show");
-      document.getElementById("gameScreen").classList.add("hidden");
-      document.getElementById("loginScreen").classList.remove("hidden");
-    };
-
-    window.navTo = (sec) => {
-      document.querySelectorAll(".dock-btn").forEach((b) => b.classList.toggle("active", b.dataset.sec === sec));
-      document.querySelectorAll(".section-view").forEach((s) => {
-        s.classList.remove("active");
-        if (s.id === "sec-" + sec) {
-          void s.offsetWidth;
-          s.classList.add("active");
-        }
-      });
-      renderAll();
-    };
-
-    window.doWork = () => {
-      const p = me();
-      if (Date.now() < (p.prisonUntil || 0)) return toast("Hapisteyken iş yapamazsın.");
-      if (Date.now() < (p.lastWorkAt || 0) + WORK_CD) return;
-      const job = JOBS.find((j) => j.id === p.jobId) || JOBS[0];
-      const bonus = 1 + (p.children || 0) * 0.04;
-      const earned = Math.round(job.maas * bonus);
-      p.lastWorkAt = Date.now();
-      p.cash += earned;
-      logMsg(p, `💼 ${job.ad} işinden +${TL(earned)} kazandın.`);
-      saveRoom(); renderAll();
-    };
-
-    window.enrollUni = (id) => {
-      const p = me(), u = UNIS.find((x) => x.id === id);
-      if (!u || p.degrees.includes(id) || p.activeStudy) return;
-      if (p.cash < u.harc) return toast("Harç için nakit yetersiz.");
-      p.cash -= u.harc;
-      p.activeStudy = { id, endsAt: Date.now() + u.dk * 60 * 1000 };
-      logMsg(p, `🎓 ${u.ad} kaydı yapıldı.`);
-      saveRoom(); renderAll();
-    };
-
-    window.selectJob = (id) => {
-      const p = me(), j = JOBS.find((x) => x.id === id);
-      if (!j) return;
-      if (j.bolum && !p.degrees.includes(j.bolum)) return toast("Önce ilgili üniversiteden mezun ol.");
-      if (!p.paidJobs.includes(id) && j.giris > 0) {
-        if (p.cash < j.giris) return toast("Giriş bedeli yetersiz.");
-        p.cash -= j.giris; p.paidJobs.push(id);
-      }
-      p.jobId = id;
-      logMsg(p, `💼 Yeni meslek: ${j.ad}`);
-      saveRoom(); renderAll();
-    };
-
-    window.tradeStock = (kod, side) => {
-      const p = me(), s = STOCKS.find((x) => x.kod === kod);
-      const qty = p.stocks[kod] || 0;
-      if (side === "buy") { if (p.cash < s.fiyat) return toast("Bakiye yetersiz."); p.cash -= s.fiyat; p.stocks[kod] = qty + 1; }
-      else { if (qty <= 0) return toast("Hissen yok."); p.cash += s.fiyat; p.stocks[kod] = qty - 1; }
-      saveRoom(); renderAll();
-    };
-
-    window.buyCar = (id) => { const p = me(), c = CARS.find((x) => x.id === id); if (!c || p.cash < c.fiyat) return toast("Bakiye yetersiz."); p.cash -= c.fiyat; p.cars.push(c.ad); logMsg(p, `🚗 ${c.ad} alındı.`); saveRoom(); renderAll(); };
-    window.buyEstate = (id) => { const p = me(), e = EMLAK.find((x) => x.id === id); if (!e || p.cash < e.fiyat) return toast("Bakiye yetersiz."); p.cash -= e.fiyat; p.estates.push(e.ad); logMsg(p, `🏠 ${e.ad} alındı.`); saveRoom(); renderAll(); };
-    window.buyTech = (id) => { const p = me(), t = TEKNO.find((x) => x.id === id); if (!t || p.cash < t.fiyat) return toast("Bakiye yetersiz."); p.cash -= t.fiyat; p.tech.push(t.ad); logMsg(p, `📱 ${t.ad} alındı.`); saveRoom(); renderAll(); };
-
-    window.syncLoanSlider = () => {
-      const p = me(), j = JOBS.find((x) => x.id === p.jobId) || JOBS[0];
-      const slider = document.getElementById("loanSlider");
-      slider.max = String(j.limit);
-      if (Number(slider.value) > j.limit) slider.value = String(j.limit);
-      document.getElementById("loanLimitText").textContent = TL(j.limit);
-      document.getElementById("loanSliderVal").textContent = TL(slider.value);
-    };
-
-    window.takeLoan = () => {
-      const p = me(), j = JOBS.find((x) => x.id === p.jobId) || JOBS[0];
-      const amt = Number(document.getElementById("loanSlider").value || 0);
-      if (amt <= 0 || p.loan + amt > j.limit) return toast("Meslek kredi limitini aşamazsın.");
-      p.cash += amt;
-      p.loan += Math.round(amt * 1.15);
-      p.loanDueAt = Date.now() + LOAN_MS;
-      logMsg(p, `🏦 ${TL(amt)} kredi çekildi (5 dk içinde öde).`);
-      saveRoom(); renderAll();
-    };
-
-    window.payLoan = () => {
-      const p = me();
-      if (p.loan <= 0) return toast("Borcun yok.");
-      const pay = Math.min(p.cash, p.loan);
-      p.cash -= pay; p.loan -= pay;
-      if (p.loan === 0) p.loanDueAt = 0;
-      saveRoom(); renderAll();
-    };
-
-    window.flirtWith = (id) => {
-      const p = me(), pt = PARTNERS.find((x) => x.id === id);
-      if (p.spouse || p.cash < pt.flort) return toast("Flört yapılamadı.");
-      p.cash -= pt.flort; p.flirtWith = pt.ad;
-      logMsg(p, `💘 ${pt.ad} ile flört başladı.`);
-      saveRoom(); renderAll();
-    };
-
-    window.marryWith = (id) => {
-      const p = me(), pt = PARTNERS.find((x) => x.id === id);
-      if (p.spouse || p.flirtWith !== pt.ad || p.cash < pt.dugun) return toast("Önce flört et veya bütçe hazırla.");
-      p.cash -= pt.dugun; p.spouse = pt.ad; p.flirtWith = null;
-      logMsg(p, `💍 ${pt.ad} ile evlendin!`);
-      saveRoom(); renderAll();
-    };
-
-    window.haveChild = () => {
-      const p = me();
-      if (!p.spouse) return toast("Önce evlenmelisin.");
-      if (p.cash < 6500) return toast("₺6.500 gerekli.");
-      p.cash -= 6500; p.children += 1;
-      logMsg(p, "👶 Aileye yeni çocuk katıldı!");
-      saveRoom(); renderAll();
-    };
-
-    window.transferCash = (targetId, amtId) => {
-      const p = me(), to = document.getElementById(targetId)?.value, amt = Number(document.getElementById(amtId)?.value || 0);
-      if (!to || to === playerName || amt <= 0 || p.cash < amt) return toast("Transfer başarısız.");
-      p.cash -= amt; roomData.players[to].cash += amt;
-      logMsg(p, `💸 ${to} oyuncusuna ${TL(amt)} gönderildi.`);
-      document.getElementById(amtId).value = "";
-      saveRoom(); renderAll(); renderPhone();
-    };
-
-    window.sendRoomChat = () => {
-      const inp = document.getElementById("phoneChatInput");
-      const txt = (inp?.value || "").trim();
-      if (!txt) return;
-      roomData.messages.unshift({ from: playerName, text: txt, at: Date.now() });
-      roomData.messages = roomData.messages.slice(0, 40);
-      inp.value = "";
-      saveRoom(); renderPhone();
-    };
-
-    window.openPhone = () => { document.getElementById("phoneModal").classList.add("open"); renderPhone(); };
-    window.closePhone = () => document.getElementById("phoneModal").classList.remove("open");
-
-    function renderPhone() {
-      const p = me(), others = Object.keys(roomData.players).filter((k) => k !== playerName);
-      document.getElementById("phoneClock").textContent = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-      const el = document.getElementById("phoneScreen");
-      if (phoneTab === "banka") {
-        el.innerHTML = `<div class="card p-3 grid gap-2"><div class="text-xs font-bold">💸 Hızlı Transfer</div>
-          <select id="phTarget" class="rounded-xl bg-slate-950 border border-slate-700 p-2 text-xs">${others.map((k) => `<option value="${k}">${k}</option>`).join("") || `<option value="">Oyuncu yok</option>`}</select>
-          <input id="phAmt" type="number" min="1" placeholder="Tutar (₺)" class="rounded-xl bg-slate-950 border border-slate-700 p-2 text-xs" />
-          <button class="btn btn-green py-2 text-xs" onclick="transferCash('phTarget','phAmt')">Gönder</button></div>`;
-      } else if (phoneTab === "mesaj") {
-        el.innerHTML = `<div class="flex gap-1.5"><input id="phoneChatInput" placeholder="Mesaj yaz..." class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs" /><button class="btn btn-blue px-3 text-xs" onclick="sendRoomChat()">Yolla</button></div>
-          <div class="grid gap-1.5">${roomData.messages.slice(0, 16).map((m) => `<div class="card p-2 text-xs"><strong class="text-sky-300">${m.from}:</strong> ${m.text}</div>`).join("")}</div>`;
-      } else {
-        el.innerHTML = `<div class="grid gap-2">${others.length ? others.map((k) => `<div class="card p-2.5 text-xs flex justify-between"><strong>${k}</strong><span class="cash-glow">${TL(roomData.players[k].cash)}</span></div>`).join("") : `<div class="card p-3 text-xs text-slate-400">Odada başka oyuncu yok.</div>`}</div>`;
-      }
-    }
-
-    function netWorth(p) {
-      let sum = p.cash - (p.loan || 0);
-      Object.entries(p.stocks || {}).forEach(([kod, q]) => { const s = STOCKS.find((x) => x.kod === kod); if (s) sum += s.fiyat * q; });
-      (p.cars || []).forEach((name) => { const c = CARS.find((x) => x.ad === name); if (c) sum += c.fiyat * 0.75; });
-      (p.estates || []).forEach((name) => { const e = EMLAK.find((x) => x.ad === name); if (e) sum += e.fiyat; });
-      return sum;
-    }
-
-    function renderAll() {
-      const p = me(), job = JOBS.find((x) => x.id === p.jobId) || JOBS[0];
-      const now = Date.now();
-      const workRem = Math.max(0, Math.ceil(((p.lastWorkAt || 0) + WORK_CD - now) / 1000));
-      const prisonRem = Math.max(0, Math.ceil(((p.prisonUntil || 0) - now) / 1000));
-      const loanRem = p.loan > 0 ? Math.max(0, Math.ceil(((p.loanDueAt || 0) - now) / 1000)) : 0;
-
-      document.getElementById("topRoomBadge").textContent = "Oda: " + roomId;
-      document.getElementById("topPlayerBadge").textContent = playerName;
-      document.getElementById("drawerRoomLabel").textContent = "Oda: " + roomId;
-      document.getElementById("ozetRoomCode").textContent = "Oda Kimliği: " + roomId;
-      document.getElementById("multiRoomBadge").textContent = "Oda Kimliği: " + roomId;
-      document.getElementById("topJobLine").textContent = `Meslek: ${job.ad} • Maaş: ${TL(job.maas)}/5s`;
-
-      const workBtn = document.getElementById("workBtn");
-      workBtn.disabled = prisonRem > 0 || workRem > 0;
-      workBtn.textContent = prisonRem > 0 ? "🔒 Hapistresin" : workRem > 0 ? `💼 Bekle (${workRem}s)` : `💼 İş Yap (+${TL(job.maas)})`;
-
-      const chips = STOCKS.map((s) => `<span class="px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700/80 text-xs font-bold"><strong>${s.kod}</strong> ${TL(s.fiyat)} <span class="${s.deg >= 0 ? "text-emerald-400" : "text-rose-400"}">${s.deg >= 0 ? "▲+" : "▼"}${s.deg}%</span></span>`).join("");
-      document.getElementById("tickerTrack").innerHTML = chips + chips;
-
-      const entries = Object.entries(roomData.players);
-      document.getElementById("statCash").textContent = TL(p.cash);
-      document.getElementById("statLoan").textContent = TL(p.loan);
-      document.getElementById("statLoanTimer").textContent = p.loan > 0 ? `${Math.floor(loanRem / 60)}dk ${loanRem % 60}sn` : "Vade yok";
-      document.getElementById("statPrison").textContent = prisonRem > 0 ? `${Math.ceil(prisonRem / 60)} dk` : "Serbest";
-      document.getElementById("statNet").textContent = TL(netWorth(p));
-      document.getElementById("statRoomCount").textContent = String(entries.length);
-
-      const playerCards = entries.map(([k, v]) => `<div class="card p-3.5 flex items-center justify-between"><div><div class="font-bold text-sm">${k} ${k === playerName ? '<span class="text-sky-300 text-xs">(Sen)</span>' : ''}</div><div class="text-xs text-slate-400">${v.spouse ? "Evli (" + v.spouse + ")" : v.flirtWith ? "Flört" : "Bekar"} • Çocuk: ${v.children || 0}</div></div><div class="text-right"><div class="font-extrabold cash-glow text-sm">${TL(v.cash)}</div><div class="text-[11px] text-slate-400">Net ${TL(netWorth(v))}</div></div></div>`).join("");
-      document.getElementById("ozetPlayersList").innerHTML = playerCards;
-      document.getElementById("multiPlayersGrid").innerHTML = playerCards;
-      document.getElementById("ozetLogs").innerHTML = (p.logs || []).map((l) => `<div class="card px-3 py-2 text-xs text-slate-200">${l}</div>`).join("");
-
-      document.getElementById("stockGrid").innerHTML = STOCKS.map((s) => `<div class="card p-3.5 ${s.pulse} flex flex-col gap-2"><div class="flex items-center justify-between"><strong>${s.kod}</strong><span class="text-xs ${s.deg >= 0 ? "text-emerald-400" : "text-rose-400"} font-bold">${s.deg >= 0 ? "▲+" : "▼"}${s.deg}%</span></div><div class="text-xs text-slate-400">${s.ad} • Elde: ${p.stocks[s.kod] || 0}</div><div class="flex items-center justify-between pt-1"><strong class="text-sm">${TL(s.fiyat)}</strong><div class="flex gap-1.5"><button class="btn btn-green py-1 px-2.5 text-xs" onclick="tradeStock('${s.kod}','buy')">Al</button><button class="btn py-1 px-2.5 text-xs" onclick="tradeStock('${s.kod}','sell')">Sat</button></div></div></div>`).join("");
-
-      document.getElementById("uniGrid").innerHTML = UNIS.map((u) => {
-        const done = p.degrees.includes(u.id);
-        const studying = p.activeStudy && p.activeStudy.id === u.id;
-        return `<div class="card p-3.5 flex items-center justify-between gap-2"><div><div class="font-bold text-sm">${u.ad}</div><div class="text-xs text-slate-400">${u.dk} dk • Harç: ${TL(u.harc)}</div></div>${done ? '<span class="text-xs font-extrabold text-emerald-400">Mezun</span>' : studying ? `<span class="text-xs font-bold text-amber-400">${Math.max(0, Math.ceil((p.activeStudy.endsAt - now) / 1000))}s</span>` : `<button class="btn btn-blue text-xs" onclick="enrollUni('${u.id}')">Kayıt Ol</button>`}</div>`;
-      }).join("");
-
-      document.getElementById("jobGrid").innerHTML = JOBS.map((j) => {
-        const ok = !j.bolum || p.degrees.includes(j.bolum);
-        const paid = p.paidJobs.includes(j.id);
-        const active = p.jobId === j.id;
-        return `<div class="card p-3.5 flex items-center justify-between gap-2"><div><div class="font-bold text-sm">${j.ad}</div><div class="text-xs text-slate-400">Maaş: ${TL(j.maas)} • Limit: ${TL(j.limit)} • ${j.bolum ? "Üni: " + j.bolum : "Ücretsiz"} • Giriş: ${paid ? "Ödendi" : TL(j.giris)}</div></div><button class="btn ${active ? "btn-green" : ""}" ${active || !ok ? "disabled" : ""} onclick="selectJob('${j.id}')">${active ? "Aktif" : !ok ? "Kilitli" : paid ? "Geç" : "Öde & Geç"}</button></div>`;
-      }).join("");
-
-      document.getElementById("carGrid").innerHTML = CARS.map((c) => `<div class="card p-3.5 flex items-center justify-between"><div><div class="font-bold text-sm">${c.ad}</div><div class="text-xs text-slate-400">${TL(c.fiyat)}</div></div><button class="btn btn-green text-xs" onclick="buyCar('${c.id}')">Al</button></div>`).join("");
-      document.getElementById("estateGrid").innerHTML = EMLAK.map((e) => `<div class="card p-3.5 flex items-center justify-between"><div><div class="font-bold text-sm">${e.ad}</div><div class="text-xs text-slate-400">${TL(e.fiyat)} • Kira: ${TL(e.kira)}/dk</div></div><button class="btn btn-green text-xs" onclick="buyEstate('${e.id}')">Al</button></div>`).join("");
-      document.getElementById("techGrid").innerHTML = TEKNO.map((t) => `<div class="card p-3.5 flex items-center justify-between"><div><div class="font-bold text-sm">${t.ad}</div><div class="text-xs text-slate-400">${t.tur} • ${TL(t.fiyat)}</div></div><button class="btn btn-blue text-xs" onclick="buyTech('${t.id}')">Al</button></div>`).join("");
-
-      const actors = ["🧑", p.spouse ? "💍" : p.flirtWith ? "💘" : "🙂"];
-      if (p.children > 0) actors.push("👶".repeat(Math.min(p.children, 4)));
-      document.getElementById("familyActors").innerHTML = actors.map((a) => `<span class="actor-float">${a}</span>`).join("");
-      document.getElementById("familyStatusText").textContent = p.spouse ? `${p.spouse} ile Evli • ${p.children} Çocuk` : p.flirtWith ? `${p.flirtWith} ile Flörtte` : "Bekar";
-
-      document.getElementById("datingGrid").innerHTML = PARTNERS.map((pt) => `<div class="card p-3.5 flex items-center justify-between gap-2 flex-wrap"><div><div class="font-bold text-sm">${pt.ad} <span class="text-xs text-slate-400">(${pt.meslek})</span></div><div class="text-xs text-slate-400">Flört: ${TL(pt.flort)} • Düğün: ${TL(pt.dugun)}</div></div><div class="flex gap-1.5"><button class="btn text-xs" ${p.spouse ? "disabled" : ""} onclick="flirtWith('${pt.id}')">Flört</button><button class="btn btn-amber text-xs" ${p.spouse ? "disabled" : ""} onclick="marryWith('${pt.id}')">Evlen</button></div></div>`).join("");
-
-      const others = Object.keys(roomData.players).filter((k) => k !== playerName);
-      document.getElementById("bankTarget").innerHTML = others.length ? others.map((k) => `<option value="${k}">${k}</option>`).join("") : `<option value="">Odada başka oyuncu yok</option>`;
-      syncLoanSlider();
-    }
-
-    setInterval(() => {
-      if (document.getElementById("gameScreen").classList.contains("hidden")) return;
-      marketSec -= 1;
-      if (marketSec <= 0) {
-        marketSec = 10;
-        STOCKS.forEach((s) => {
-          const d = Number((Math.random() * 14 - 6.8).toFixed(1));
-          s.deg = d;
-          s.pulse = d >= 0 ? "pulse-up" : "pulse-down";
-          s.fiyat = Math.max(40, Math.round(s.fiyat * (1 + d / 100)));
-        });
-      }
-      const mTimer = document.getElementById("marketTimer");
-      if (mTimer) mTimer.textContent = marketSec + "s";
-
-      const p = me(), now = Date.now();
-      if (p.activeStudy && now >= p.activeStudy.endsAt) {
-        if (!p.degrees.includes(p.activeStudy.id)) p.degrees.push(p.activeStudy.id);
-        logMsg(p, `🎓 ${p.activeStudy.id} mezuniyeti tamamlandı!`);
-        p.activeStudy = null;
-        saveRoom();
-      }
-      if (p.loan > 0 && p.loanDueAt && now >= p.loanDueAt && now >= (p.prisonUntil || 0)) {
-        const cezaDk = Math.min(60, Math.max(10, Math.round(10 + p.loan / 1800)));
-        p.prisonUntil = now + cezaDk * 60 * 1000;
-        p.loanDueAt = now + LOAN_MS;
-        logMsg(p, `🚨 Kredi ödenmedi! ${cezaDk} dk hapis cezası.`);
-        toast(`🚨 ${cezaDk} dk hapis cezası!`);
-        saveRoom();
-      }
-      renderAll();
-    }, 1000);
-
-    setInterval(() => {
-      if (document.getElementById("gameScreen").classList.contains("hidden")) return;
-      const p = me();
-      const kira = (p.estates || []).reduce((sum, name) => {
-        const e = EMLAK.find((x) => x.ad === name);
-        return sum + (e ? e.kira : 0);
-      }, 0);
-      if (kira > 0) {
-        p.cash += kira;
-        logMsg(p, `🏠 Kira geliri: +${TL(kira)}`);
-        saveRoom();
-        renderAll();
-      }
-    }, 60000);
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key.toLowerCase() === "p" && !document.getElementById("gameScreen").classList.contains("hidden")) {
-        const modal = document.getElementById("phoneModal");
-        if (modal.classList.contains("open")) closePhone();
-        else openPhone();
-      }
+      document.getElementById("authScreen").style.display = "none";
+      document.getElementById("gameScreen").style.display = "grid";
+      bindRoom(roomId);
     });
   </script>
 </body>
