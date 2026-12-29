@@ -1,1102 +1,645 @@
-<!-- ... existing code ... -->
-    .ticker-scroll {
-      display: flex;
-      gap: 10px;
-      overflow-x: auto;
-      scrollbar-width: thin;
-      padding-bottom: 4px;
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EarnRises Simulator</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #10192b;
+      --card: #17233c;
+      --text: #eef3ff;
+      --muted: #93a6cb;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --gold: #f59e0b;
+      --purple: #a855f7;
+      --border: #26385c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
+    body { padding: 16px 16px 96px; background: radial-gradient(circle at top, #132240 0%, var(--bg) 60%); }
+
+    /* Yükleme / Hoş Geldiniz / Öğretici */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(5, 9, 18, 0.92);
+      display: none; align-items: center; justify-content: center; z-index: 2000; padding: 18px;
+    }
+    .overlay.show { display: flex; }
+    .spinner-box { text-align: center; display: grid; gap: 14px; }
+    .ring {
+      width: 68px; height: 68px; border-radius: 50%; margin: 0 auto;
+      border: 6px solid rgba(56,189,248,0.2); border-top-color: var(--info); border-right-color: var(--accent);
+      animation: spin360 0.9s linear infinite;
+    }
+    @keyframes spin360 { to { transform: rotate(360deg); } }
+
+    .modal-card {
+      width: 540px; max-width: 100%; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 20px; padding: 24px; display: grid; gap: 14px; box-shadow: 0 24px 70px rgba(0,0,0,0.6);
     }
 
-    /* 360° Loading & Welcome Overlay */
-    @keyframes spin360 {
-      0% { transform: rotate(0deg) scale(1); }
-      50% { transform: rotate(180deg) scale(1.08); }
-      100% { transform: rotate(360deg) scale(1); }
+    /* Giriş */
+    .login-wrap { min-height: 84vh; display: flex; align-items: center; justify-content: center; }
+    .login-card {
+      width: 520px; max-width: 100%; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 22px; padding: 26px; display: grid; gap: 14px; box-shadow: 0 24px 70px rgba(0,0,0,0.55);
     }
-    .loader-ring {
-      width: 84px;
-      height: 84px;
-      border-radius: 999px;
-      border: 6px solid rgba(56, 189, 248, 0.2);
-      border-top-color: #38bdf8;
-      border-right-color: #22c55e;
-      animation: spin360 1s linear infinite;
-      box-shadow: 0 0 36px rgba(56, 189, 248, 0.35);
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mode-btn { padding: 13px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); color: var(--text); font-weight: 700; cursor: pointer; }
+    .mode-btn.active { border-color: var(--info); box-shadow: 0 0 0 1px var(--info); }
+    .google-btn { background: #fff; color: #0f172a; border: none; padding: 12px; border-radius: 12px; font-weight: 800; cursor: pointer; }
+
+    /* Oyun */
+    .container { max-width: 1320px; margin: 0 auto; display: grid; gap: 14px; }
+    .topbar {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center;
     }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 16, 0.84);
-      backdrop-filter: blur(10px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 140;
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; }
+    .stat-card .lbl { font-size: 12px; color: var(--muted); }
+    .stat-card .val { font-size: 18px; font-weight: 800; margin-top: 3px; }
+
+    .section { display: none; gap: 14px; }
+    .section.active { display: grid; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+    .list { display: grid; gap: 10px; }
+    .item {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
     }
-    .modal-backdrop.open { display: flex; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .up { color: var(--accent); font-weight: 700; }
+    .down { color: var(--danger); font-weight: 700; }
+    .gold { color: var(--gold); font-weight: 800; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    input, select, button {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 12px; font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 700; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: #052e16; border: none; }
+    button.phone-btn { background: linear-gradient(135deg, #2563eb, #06b6d4); color: #fff; border: none; }
+    button.purple { background: var(--purple); color: #fff; border: none; }
+
+    /* Alt Sabit Sekme Çubuğu (Sadece oyun içinde görünür) */
+    .bottom-dock {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;
+      background: rgba(12, 19, 34, 0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border); padding: 8px 10px;
+      display: none; gap: 6px; overflow-x: auto; justify-content: center;
+    }
+    .bottom-dock.show { display: flex; }
+    .dock-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 11px; padding: 8px 12px; font-size: 12px; white-space: nowrap;
+    }
+    .dock-btn.active { color: var(--text); border-color: var(--info); background: #1e3159; }
+
+    /* Telefon */
+    .phone-frame {
+      width: 365px; max-width: 100%; height: 680px; max-height: 90vh;
+      background: #060911; border: 6px solid #2c3852; border-radius: 36px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .phone-screen {
+      flex: 1; overflow: auto; border-radius: 22px; padding: 14px;
+      background: linear-gradient(180deg, #121f3a 0%, #09101f 100%); border: 1px solid #23365c;
+      display: grid; gap: 10px; align-content: start;
+    }
+    .phone-card { background: #162442; border: 1px solid #294173; border-radius: 14px; padding: 11px; font-size: 13px; }
+    .phone-dock { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .phone-dock button { padding: 8px 4px; font-size: 11px; }
   </style>
 </head>
 <body>
-  <div class="toast-wrap" id="toastWrap"></div>
-
-  <!-- 360° YÜKLENİYOR / HOŞ GELDİNİZ EKRANI -->
-  <div class="modal-backdrop" id="loadingOverlay">
-    <div class="glass w-full max-w-md rounded-3xl p-7 text-center grid gap-4 shadow-2xl">
-      <div id="loaderStage" class="grid justify-items-center gap-4">
-        <div class="loader-ring"></div>
-        <div class="text-lg font-extrabold text-sky-300">Odaya Bağlanılıyor...</div>
-        <div class="text-xs text-slate-400">360° sistem kontrolü ve piyasa senkronizasyonu yapılıyor.</div>
-      </div>
-      <div id="welcomeStage" class="hidden grid gap-3">
-        <div class="text-4xl">🏙️</div>
-        <h2 class="text-2xl font-extrabold text-emerald-400">Emlak Simulator'a hoş geldiniz.</h2>
-        <p class="text-sm text-slate-300">₺1.000 başlangıç nakdiyle ekonomiye adım atıyorsun.</p>
-        <div class="grid grid-cols-2 gap-2 pt-2">
-          <button class="btn btn-blue" onclick="openTutorialFromWelcome()">📘 Öğreticiyi Aç</button>
-          <button class="btn btn-green" onclick="closeLoadingOverlay()">Oyuna Başla</button>
-        </div>
-      </div>
+  <!-- YÜKLEME EKRANI -->
+  <div class="overlay" id="loadingOverlay">
+    <div class="spinner-box">
+      <div class="ring"></div>
+      <strong>Oda hazırlanıyor...</strong>
+      <div class="muted">360° senkronizasyon kontrol ediliyor</div>
     </div>
   </div>
 
-  <!-- ÖĞRETİCİ MODALI -->
-  <div class="modal-backdrop" id="tutorialModal" onclick="if(event.target===this) closeTutorial()">
-    <div class="glass w-full max-w-2xl rounded-3xl p-6 grid gap-4 max-h-[88vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h2 class="text-xl font-extrabold">📘 EarnRises & Emlak Simulator Öğretici</h2>
-        <button class="btn py-1.5 px-3 text-xs" onclick="closeTutorial()">Kapat</button>
+  <!-- HOŞ GELDİN & ÖĞRETİCİ -->
+  <div class="overlay" id="welcomeOverlay">
+    <div class="modal-card">
+      <h2 style="margin:0;">Emlak Simulator'a hoş geldiniz.</h2>
+      <div class="muted" style="line-height:1.6;">
+        • <strong>Üni/İş:</strong> Şehir Kuryesi ücretsizdir; üst işler üniversite diploması ve giriş bedeli ister.<br/>
+        • <strong>Borsa & Galeri:</strong> Fiyatlar 10 saniyede bir artar veya azalır.<br/>
+        • <strong>Banka:</strong> Mesleğine göre kredi çubuğundan kredi alabilirsin. Kredi borcu 5 dakika içinde ödenmezse 10–60 dakika hapis cezası uygulanır.<br/>
+        • <strong>Aile & Telefon:</strong> Flört/evlilik/çocuk kurabilir, telefondan transfer ve oda mesajı gönderebilirsin.
       </div>
-      <div class="grid sm:grid-cols-2 gap-3 text-sm">
-        <div class="card p-3.5"><strong class="text-sky-300">🎓 Üniversite & İşler:</strong> Üniversiteler 5–25 dk sürer. Sadece Şehir Kuryesi bedavadır; Kafe İşletmecisi, Filo Kaptanı ve üst işler diploma + giriş bedeli ister.</div>
-        <div class="card p-3.5"><strong class="text-emerald-300">📈 10s Piyasa:</strong> Borsa, Galeri, Emlak ve Teknoloji fiyatları her 10 saniyede bir artar veya azalır.</div>
-        <div class="card p-3.5"><strong class="text-amber-300">🏦 Banka & Kredi Hapsi:</strong> Kredi limitin mesleğine göre belirlenir. 5 dk içinde ödenmezse kredi tutarına göre 10–60 dk hapis cezası alırsın.</div>
-        <div class="card p-3.5"><strong class="text-pink-300">📱 Telefon (P) & Aile:</strong> Telefonla Banka, Kişiler, Mesajlaşma ve Kariyer uygulamalarını kullan; Aile sekmesinde flört, evlilik ve çocuk kur.</div>
-      </div>
-      <button class="btn btn-green w-full" onclick="closeTutorial()">Anladım, Devam Et</button>
+      <button class="primary" onclick="kapatHosGeldin()">Öğreticiyi Kapat ve Başla</button>
     </div>
   </div>
 
   <!-- GİRİŞ EKRANI -->
-  <div id="loginView" class="min-h-[88vh] flex items-center justify-center p-4">
-    <div class="glass w-full max-w-xl rounded-3xl p-6 sm:p-8 grid gap-5 shadow-2xl">
-      <div class="flex items-center justify-between gap-3">
-        <div>
-          <span class="text-xs uppercase tracking-widest text-sky-400 font-bold">Ekonomi & Yaşam Simülatörü</span>
-          <h1 class="text-3xl font-extrabold mt-1">EarnRises Simulator</h1>
-          <p class="text-sm text-slate-400 mt-1">Herkes <strong>₺1.000</strong> nakit ile başlar. Zor ekonomi, kredi hapsi, aile ve canlı oda.</p>
-        </div>
-        <div class="text-4xl">🏙️</div>
+  <div class="login-wrap" id="loginScreen">
+    <div class="login-card">
+      <div>
+        <h1 style="margin:0 0 4px;">EarnRises Simulator</h1>
+        <div class="muted">İsim girmeden Google ile devam edebilir veya misafir olarak odaya girebilirsin.</div>
       </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <button id="modeSolo" class="btn py-3.5 border-sky-400/70 bg-sky-500/15" onclick="setMode('solo')">👤 Tek Oyunculu</button>
-        <button id="modeMulti" class="btn py-3.5" onclick="setMode('multi')">👥 Çok Oyunculu</button>
+      <div class="mode-grid">
+        <button class="mode-btn active" id="modeSoloBtn" onclick="modSec('solo')">👤 Tek Oyunculu</button>
+        <button class="mode-btn" id="modeMultiBtn" onclick="modSec('multi')">👥 Çok Oyunculu</button>
       </div>
-
-      <div class="grid sm:grid-cols-2 gap-3">
-        <input id="playerNameInput" class="rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-sky-400" placeholder="Oyuncu Adı" />
-        <input id="roomCodeInput" class="rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-sky-400" value="ODA-101" placeholder="Oda Kodu" />
+      <div class="row">
+        <input id="loginName" placeholder="Oyuncu adı (isteğe bağlı)" style="flex:1;" />
+        <input id="loginRoom" placeholder="Oda Kodu" value="ODA-101" style="width:130px;" />
       </div>
-
-      <button class="btn w-full py-3 bg-white text-slate-950 font-extrabold flex items-center justify-center gap-2.5" onclick="signInWithGoogle()">
-        <svg class="w-4 h-4" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
-          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
-          <path fill="#FBBC05" d="M5.27 14.29c-.24-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
-          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
-        </svg>
-        Google ile Giriş Yap
-      </button>
-
-      <div class="grid sm:grid-cols-2 gap-2.5">
-        <button class="btn btn-green w-full py-3 text-sm" onclick="enterGame('local')">Odaya Gir</button>
-        <button class="btn w-full py-3 text-sm" onclick="enterGuest()">Misafir / Giriş Yapmadan Devam Et</button>
-      </div>
-
-      <div id="authStatus" class="text-xs text-slate-400 bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-        Google ile giriş yapabilir veya giriş yapmadan misafir olarak devam edebilirsin.
+      <button class="google-btn" onclick="girisYap('google')">G Google ile Giriş Yap</button>
+      <div class="row">
+        <button class="primary" style="flex:1;" onclick="girisYap('guest')">Odaya Gir</button>
+        <button style="flex:1;" onclick="girisYap('anon')">Giriş Yapmadan Devam</button>
       </div>
     </div>
   </div>
 
-  <!-- ANA OYUN EKRANI -->
-  <div id="gameView" class="hidden max-w-7xl mx-auto px-3 sm:px-5 pt-4 grid gap-4">
-    <!-- ÖZET PANELİ -->
-    <section class="glass rounded-3xl p-4 sm:p-5 grid gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h2 class="text-xl font-extrabold">Özet Paneli</h2>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30" id="hudRoom">ODA-101</span>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30" id="hudPlayer">Oyuncu</span>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-400/30" id="hudJob">Şehir Kuryesi</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-1" id="hudFamily">İlişki: Bekar • Çocuk: 0 • Telefon: Yok</p>
+  <!-- OYUN EKRANI -->
+  <div class="container" id="gameScreen" style="display:none;">
+    <div class="topbar">
+      <div>
+        <strong>EarnRises Simulator</strong>
+        <div class="muted" id="metaSatir">-</div>
+      </div>
+      <div class="row">
+        <button class="primary" id="isBtn" onclick="isYap()">İş Yap</button>
+        <button class="phone-btn" onclick="telefonAc()">📱 Telefon (P)</button>
+        <button onclick="welcomeOverlayAc()">📖 Öğretici</button>
+        <button onclick="cikisYap()">Çıkış</button>
+      </div>
+    </div>
+
+    <!-- ÖZET -->
+    <div class="section active" id="sec-ozet">
+      <div class="summary-grid">
+        <div class="stat-card"><div class="lbl">Nakit Para</div><div class="val" id="sumNakit">₺1.000</div></div>
+        <div class="stat-card"><div class="lbl">Kredi Borcu</div><div class="val down" id="sumBorc">₺0</div></div>
+        <div class="stat-card"><div class="lbl">Kredi Süresi</div><div class="val gold" id="sumKrediSure">-</div></div>
+        <div class="stat-card"><div class="lbl">Hapis Cezası</div><div class="val down" id="sumHapis">Yok</div></div>
+        <div class="stat-card"><div class="lbl">Mini Borsa</div><div class="val" id="sumBorsa">-</div></div>
+      </div>
+      <div class="panel">
+        <h3 style="margin:0 0 10px;">Oda Kayıtları</h3>
+        <div class="list" id="kayitListe"></div>
+      </div>
+    </div>
+
+    <div class="section" id="sec-borsa">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;">
+          <h3 style="margin:0;">Canlı Borsa</h3>
+          <span class="muted" id="piyasaSayac">10s</span>
         </div>
+        <div class="list" id="borsaListe" style="margin-top:10px;"></div>
+      </div>
+    </div>
 
-        <div class="flex flex-wrap gap-2">
-          <button class="btn btn-green" id="workBtn" onclick="doWork()">💼 İş Yap</button>
-          <button class="btn btn-blue" onclick="openPhone()">📱 Telefon (P)</button>
-          <button class="btn" onclick="openTutorial()">📘 Öğretici</button>
-          <button class="btn" onclick="backToLogin()">Çıkış</button>
-        </div>
+    <div class="section" id="sec-kariyer">
+      <div class="panel">
+        <h3 style="margin:0 0 10px;">Üniversiteler (5–25 dk)</h3>
+        <div class="list" id="uniListe"></div>
       </div>
+      <div class="panel">
+        <h3 style="margin:0 0 10px;">İşler</h3>
+        <div class="list" id="isListe"></div>
+      </div>
+    </div>
 
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div class="card p-3.5">
-          <div class="text-xs text-slate-400">Nakit Para</div>
-          <div class="text-xl font-extrabold text-emerald-400 mt-1" id="hudCash">₺1.000</div>
-        </div>
-        <div class="card p-3.5">
-          <div class="text-xs text-slate-400">Genel Borç</div>
-          <div class="text-xl font-extrabold text-rose-400 mt-1" id="hudDebt">₺0</div>
-        </div>
-        <div class="card p-3.5">
-          <div class="text-xs text-slate-400">Kredi Borcu & Süre</div>
-          <div class="text-xl font-extrabold text-amber-400 mt-1" id="hudLoan">₺0</div>
-          <div class="text-xs text-slate-400 mt-0.5" id="hudLoanTimer">Vade yok</div>
-        </div>
-        <div class="card p-3.5">
-          <div class="text-xs text-slate-400">Hapis Cezası</div>
-          <div class="text-xl font-extrabold text-red-400 mt-1" id="hudPrison">Serbest</div>
-          <div class="text-xs text-slate-400 mt-0.5" id="hudPrisonSub">Kredi 5 dk ödenmezse hapis</div>
-        </div>
-        <div class="card p-3.5">
-          <div class="text-xs text-slate-400">Net Varlık</div>
-          <div class="text-xl font-extrabold text-sky-300 mt-1" id="hudNet">₺1.000</div>
-        </div>
-      </div>
+    <div class="section" id="sec-galeri">
+      <div class="panel"><h3 style="margin:0 0 10px;">Oto Galeri</h3><div class="list" id="galeriListe"></div></div>
+    </div>
 
-      <!-- KÜÇÜK CANLI BORSA -->
-      <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 flex items-center gap-3">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400 shrink-0">Canlı Borsa <span id="miniTickerTimer">(10s)</span></span>
-        <div class="ticker-scroll" id="miniTicker"></div>
-      </div>
-    </section>
+    <div class="section" id="sec-emlak">
+      <div class="panel"><h3 style="margin:0 0 10px;">Emlak Piyasası</h3><div class="list" id="emlakListe"></div></div>
+    </div>
 
-    <!-- SAYFA: ÖZET -->
-    <section id="page-summary" class="hidden grid lg:grid-cols-2 gap-4">
-      <div class="glass rounded-3xl p-5 grid gap-3">
-        <h3 class="text-lg font-extrabold">📊 Portföy & Varlık Özeti</h3>
-        <div id="summaryPortfolio" class="grid gap-2 text-sm"></div>
-      </div>
-      <div class="glass rounded-3xl p-5">
-        <h3 class="text-lg font-extrabold mb-3">🧾 Son Oda Kayıtları</h3>
-        <div class="grid gap-2 max-h-80 overflow-y-auto text-sm" id="logsBox"></div>
-      </div>
-    </section>
+    <div class="section" id="sec-tekno">
+      <div class="panel"><h3 style="margin:0 0 10px;">Telefon & Elektronik</h3><div class="list" id="teknoListe"></div></div>
+    </div>
 
-    <!-- SAYFA: PİYASALAR -->
-    <section id="page-markets" class="grid gap-4">
-      <div class="glass rounded-3xl p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h3 class="text-lg font-extrabold">📈 Canlı Borsa (16 Varlık • 10s)</h3>
-          <div class="flex gap-2">
-            <button class="btn" onclick="buyLottery()">🎟️ Piyango (₺250)</button>
-            <span class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-sky-300" id="marketCountdown">10s</span>
-          </div>
-        </div>
-        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-3" id="stockGrid"></div>
-      </div>
-
-      <div class="glass rounded-3xl p-5">
-        <h3 class="text-lg font-extrabold mb-3">💎 Yatırımlık Eşyalar (10s)</h3>
-        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3" id="investGrid"></div>
-      </div>
-    </section>
-
-    <!-- SAYFA: ÜNİVERSİTE & İŞLER -->
-    <section id="page-career" class="hidden grid lg:grid-cols-2 gap-4">
-      <div class="glass rounded-3xl p-5">
-        <h3 class="text-lg font-extrabold mb-3">🎓 Üniversiteler (5–25 Dakika)</h3>
-        <div class="grid gap-2.5" id="uniGrid"></div>
-      </div>
-      <div class="glass rounded-3xl p-5">
-        <h3 class="text-lg font-extrabold mb-3">💼 İşler (Sadece Şehir Kuryesi Bedava)</h3>
-        <div class="grid gap-2.5" id="jobGrid"></div>
-      </div>
-    </section>
-
-    <!-- SAYFA: GALERİ -->
-    <section id="page-gallery" class="hidden glass rounded-3xl p-5">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-extrabold">🚗 Oto Galeri (18 Araç • 10s)</h3>
-        <span class="px-3 py-1 rounded-xl text-xs font-bold bg-slate-800 text-sky-300" id="galleryCountdown">10s</span>
-      </div>
-      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3" id="carGrid"></div>
-    </section>
-
-    <!-- SAYFA: EMLAK -->
-    <section id="page-estate" class="hidden glass rounded-3xl p-5">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-extrabold">🏠 Emlak Piyasası (14 Mülk • 10s)</h3>
-        <span class="px-3 py-1 rounded-xl text-xs font-bold bg-slate-800 text-sky-300" id="estateCountdown">10s</span>
-      </div>
-      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3" id="estateGrid"></div>
-    </section>
-
-    <!-- SAYFA: TEKNOLOJİ -->
-    <section id="page-tech" class="hidden glass rounded-3xl p-5">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-extrabold">📱 Telefon & Teknoloji (10+ Cihaz • 10s)</h3>
-        <span class="px-3 py-1 rounded-xl text-xs font-bold bg-slate-800 text-sky-300" id="techCountdown">10s</span>
-      </div>
-      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3" id="techGrid"></div>
-    </section>
-
-    <!-- SAYFA: AİLE -->
-    <section id="page-family" class="hidden grid lg:grid-cols-2 gap-4">
-      <div class="glass rounded-3xl p-5">
-        <h3 class="text-lg font-extrabold mb-3">💘 Flört & Evlilik</h3>
-        <div class="grid gap-2.5" id="datingGrid"></div>
-      </div>
-      <div class="glass rounded-3xl p-5">
-        <h3 class="text-lg font-extrabold mb-3">👶 Aile & Çocuklar</h3>
-        <div class="card p-4 grid gap-3" id="familyCard"></div>
-      </div>
-    </section>
-
-    <!-- SAYFA: BANKA -->
-    <section id="page-bank" class="hidden grid lg:grid-cols-2 gap-4">
-      <div class="glass rounded-3xl p-5 grid gap-4">
-        <h3 class="text-lg font-extrabold">🏦 Kredi Çekme & Borç Ödeme</h3>
-        <div class="card p-4 grid gap-3">
-          <div class="flex items-center justify-between text-sm">
-            <span>Meslek Kredi Limiti:</span>
-            <strong class="text-sky-300" id="loanLimitLabel">₺20.000</strong>
-          </div>
-          <input id="loanSlider" type="range" min="1000" max="20000" step="500" value="1000" class="w-full accent-amber-400" oninput="updateLoanSliderReadout()" />
-          <div class="flex items-center justify-between text-sm">
-            <span>Seçilen Kredi: <strong class="text-amber-400" id="loanSliderValue">₺1.000</strong></span>
-            <span class="text-xs text-slate-400">5 dk içinde ödenmezse hapis</span>
-          </div>
-          <div class="flex gap-2">
-            <button class="btn btn-amber flex-1" onclick="takeLoanFromSlider()">Kredi Çek</button>
-            <button class="btn btn-green flex-1" onclick="payLoan()">Kredi Öde</button>
-            <button class="btn flex-1" onclick="payDebt()">Genel Borç Öde</button>
-          </div>
+    <div class="section" id="sec-banka">
+      <div class="panel">
+        <h3 style="margin:0 0 10px;">Banka & Mesleğe Göre Kredi</h3>
+        <div class="muted" id="krediLimitMetin" style="margin-bottom:8px;">-</div>
+        <div class="row">
+          <input type="range" id="krediSlider" min="0" max="10000" step="500" value="0" style="flex:1;" oninput="krediSliderGuncelle()" />
+          <strong id="krediSecili">₺0</strong>
+          <button class="primary" onclick="krediCek()">Kredi Çek</button>
+          <button onclick="krediOde()">Borç Öde</button>
         </div>
       </div>
+    </div>
 
-      <div class="glass rounded-3xl p-5 grid gap-3">
-        <h3 class="text-lg font-extrabold">💸 Oyuncular Arası Banka Transferi</h3>
-        <select id="bankTabTo" class="rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-sm"></select>
-        <input id="bankTabAmt" type="number" min="1" placeholder="Gönderilecek Tutar (₺)" class="rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-sm" />
-        <button class="btn btn-blue" onclick="sendBankTabTransfer()">Transfer Yap</button>
+    <div class="section" id="sec-aile">
+      <div class="panel">
+        <h3 style="margin:0 0 10px;">Aile, Flört & Çocuk</h3>
+        <div class="muted" id="aileDurum" style="margin-bottom:10px;">-</div>
+        <div class="row">
+          <button onclick="aileAdim('flort')">Flörte Başla</button>
+          <button class="primary" onclick="aileAdim('evlen')">Evlen</button>
+          <button class="purple" onclick="aileAdim('cocuk')">Çocuk Sahibi Ol</button>
+        </div>
       </div>
-    </section>
+    </div>
 
-    <!-- SAYFA: ÇOKLU -->
-    <section id="page-multi" class="hidden glass rounded-3xl p-5 grid gap-3">
-      <h3 class="text-lg font-extrabold">👥 Odadaki Oyuncular</h3>
-      <div id="roomPlayersGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-    </section>
+    <div class="section" id="sec-coklu">
+      <div class="panel">
+        <h3 style="margin:0 0 10px;">Oda Oyuncuları</h3>
+        <div class="list" id="oyuncuListe"></div>
+      </div>
+    </div>
   </div>
 
-  <!-- ALT GEÇİŞ DOCK'U (Sadece oyun içinde görünür) -->
-  <nav class="glass bottom-dock hidden" id="bottomDock">
-    <button class="dock-btn" data-page="summary" onclick="switchPage('summary')"><span>📋</span><span>Özet</span></button>
-    <button class="dock-btn active" data-page="markets" onclick="switchPage('markets')"><span>📈</span><span>Piyasalar</span></button>
-    <button class="dock-btn" data-page="career" onclick="switchPage('career')"><span>🎓</span><span>Üni/İş</span></button>
-    <button class="dock-btn" data-page="gallery" onclick="switchPage('gallery')"><span>🚗</span><span>Galeri</span></button>
-    <button class="dock-btn" data-page="estate" onclick="switchPage('estate')"><span>🏠</span><span>Emlak</span></button>
-    <button class="dock-btn" data-page="tech" onclick="switchPage('tech')"><span>📱</span><span>Tekno</span></button>
-    <button class="dock-btn" data-page="family" onclick="switchPage('family')"><span>❤️</span><span>Aile</span></button>
-    <button class="dock-btn" data-page="bank" onclick="switchPage('bank')"><span>🏦</span><span>Banka</span></button>
-    <button class="dock-btn" data-page="multi" onclick="switchPage('multi')"><span>👥</span><span>Çoklu</span></button>
+  <!-- ALT SEKME DOCK -->
+  <nav class="bottom-dock" id="bottomDock">
+    <button class="dock-btn active" data-sec="ozet" onclick="secimAc('ozet')">Özet</button>
+    <button class="dock-btn" data-sec="borsa" onclick="secimAc('borsa')">Borsa</button>
+    <button class="dock-btn" data-sec="kariyer" onclick="secimAc('kariyer')">Üni/İş</button>
+    <button class="dock-btn" data-sec="galeri" onclick="secimAc('galeri')">Galeri</button>
+    <button class="dock-btn" data-sec="emlak" onclick="secimAc('emlak')">Emlak</button>
+    <button class="dock-btn" data-sec="tekno" onclick="secimAc('tekno')">Teknoloji</button>
+    <button class="dock-btn" data-sec="banka" onclick="secimAc('banka')">Banka</button>
+    <button class="dock-btn" data-sec="aile" onclick="secimAc('aile')">Aile</button>
+    <button class="dock-btn" data-sec="coklu" onclick="secimAc('coklu')">Çoklu</button>
   </nav>
 
-  <!-- ANİMASYONLU TELEFON -->
-  <div class="phone-backdrop" id="phoneModal" onclick="if(event.target===this) closePhone()">
-    <div class="phone-shell">
-      <div class="phone-notch"></div>
-      <div class="flex items-center justify-between px-2 text-xs text-slate-300">
-        <span id="phoneClock">20:19</span>
-        <span class="font-bold" id="phoneBrand">EarnPhone</span>
-        <span>5G • 100%</span>
+  <!-- TELEFON -->
+  <div class="overlay" id="phoneOverlay" onclick="if(event.target===this) telefonKapat()">
+    <div class="phone-frame">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;padding:0 4px;">
+        <span id="phoneSaat">20:30</span>
+        <span>EarnPhone OS</span>
+        <button style="padding:3px 8px;font-size:11px;" onclick="telefonKapat()">Kapat</button>
       </div>
       <div class="phone-screen" id="phoneScreen"></div>
-      <div class="grid grid-cols-5 gap-1">
-        <button class="btn py-2 text-[11px]" onclick="setPhoneApp('home')">Ana</button>
-        <button class="btn py-2 text-[11px]" onclick="setPhoneApp('bank')">Banka</button>
-        <button class="btn py-2 text-[11px]" onclick="setPhoneApp('contacts')">Kişiler</button>
-        <button class="btn py-2 text-[11px]" onclick="setPhoneApp('chat')">Mesaj</button>
-        <button class="btn py-2 text-[11px]" onclick="setPhoneApp('career')">Kariyer</button>
+      <div class="phone-dock">
+        <button onclick="phoneApp='banka';renderPhone()">Banka</button>
+        <button onclick="phoneApp='mesaj';renderPhone()">Mesaj</button>
+        <button onclick="phoneApp='kisiler';renderPhone()">Kişiler</button>
+        <button onclick="phoneApp='ana';renderPhone()">Ana</button>
       </div>
-      <button class="btn btn-red py-2 text-xs" onclick="closePhone()">Telefonu Kapat</button>
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+  <script>
+    const PARA = (n) => "₺" + Math.round(Number(n) || 0).toLocaleString("tr-TR");
+    const IS_BEKLEME_MS = 5000;
+    const KREDI_SURE_MS = 5 * 60 * 1000;
 
-    const FIREBASE_CONFIG = {
-      apiKey: "REPLACE_WITH_API_KEY",
-      authDomain: "REPLACE_WITH_PROJECT.firebaseapp.com",
-      databaseURL: "https://REPLACE_WITH_PROJECT-default-rtdb.firebaseio.com",
-      projectId: "REPLACE_WITH_PROJECT",
-      appId: "REPLACE_WITH_APP_ID"
-    };
+    const UNILER = [
+      { id: "isletme", ad: "İşletme Fakültesi", harc: 6500, sureSn: 300 },
+      { id: "lojistik", ad: "Denizcilik & Filo", harc: 12000, sureSn: 600 },
+      { id: "muh", ad: "Mühendislik Fakültesi", harc: 24000, sureSn: 900 },
+      { id: "tip", ad: "Tıp Fakültesi", harc: 55000, sureSn: 1500 }
+    ];
 
-    const firebaseReady = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("REPLACE_");
-    let auth = null, rtdb = null, googleProvider = null;
+    const ISLER = [
+      { id: "kurye", ad: "Şehir Kuryesi", maas: 450, bolum: null, giris: 0, krediLimit: 15000 },
+      { id: "kafe", ad: "Kafe İşletmecisi", maas: 1400, bolum: "isletme", giris: 3500, krediLimit: 40000 },
+      { id: "kaptan", ad: "Filo Kaptanı", maas: 3600, bolum: "lojistik", giris: 9000, krediLimit: 120000 },
+      { id: "muhendis", ad: "Sistem Mühendisi", maas: 8500, bolum: "muh", giris: 20000, krediLimit: 300000 },
+      { id: "cerrah", ad: "Başhekim Cerrah", maas: 19000, bolum: "tip", giris: 45000, krediLimit: 750000 }
+    ];
 
-    if (firebaseReady) {
-      try {
-        const app = initializeApp(FIREBASE_CONFIG);
-        auth = getAuth(app);
-        rtdb = getDatabase(app);
-        googleProvider = new GoogleAuthProvider();
-        onAuthStateChanged(auth, (user) => {
-          if (user) {
-            document.getElementById("playerNameInput").value = user.displayName || user.email?.split("@")[0] || "";
-            document.getElementById("authStatus").textContent = "Google hesabı bağlı: " + (user.email || user.displayName);
-          }
-        });
-      } catch (err) {
-        console.warn("Firebase init skipped:", err);
-      }
+    const BORSA = [
+      { kod: "ERN", ad: "EarnRises", fiyat: 520, deg: 0 },
+      { kod: "KZB", ad: "KuzenBank", fiyat: 310, deg: 0 },
+      { kod: "VCR", ad: "Vcarya", fiyat: 840, deg: 0 },
+      { kod: "KBR", ad: "Karabük Çelik", fiyat: 430, deg: 0 },
+      { kod: "EML", ad: "Atlas Emlak", fiyat: 690, deg: 0 },
+      { kod: "TEK", ad: "Nova Teknoloji", fiyat: 1120, deg: 0 }
+    ];
+
+    const GALERI = [
+      { id: "a1", ad: "City Hatch 1.4", baz: 65000, fiyat: 65000, deg: 0 },
+      { id: "a2", ad: "Sedan Turbo", baz: 120000, fiyat: 120000, deg: 0 },
+      { id: "a3", ad: "Terra SUV 4x4", baz: 240000, fiyat: 240000, deg: 0 },
+      { id: "a4", ad: "Apex Coupe", baz: 490000, fiyat: 490000, deg: 0 },
+      { id: "a5", ad: "Hyper EV", baz: 980000, fiyat: 980000, deg: 0 }
+    ];
+
+    const EMLAK = [
+      { id: "e1", ad: "Stüdyo Daire", fiyat: 140000, kira: 1800 },
+      { id: "e2", ad: "Rezidans 2+1", fiyat: 360000, kira: 4900 },
+      { id: "e3", ad: "Sahil Villası", fiyat: 950000, kira: 13500 },
+      { id: "e4", ad: "İş Merkezi", fiyat: 1800000, kira: 26000 }
+    ];
+
+    const TEKNO = [
+      { id: "t1", ad: "EarnPhone Mini", tur: "Telefon", fiyat: 8500 },
+      { id: "t2", ad: "EarnPhone Pro", tur: "Telefon", fiyat: 24000 },
+      { id: "t3", ad: "EarnPhone Ultra", tur: "Telefon", fiyat: 54000 },
+      { id: "t4", ad: "VcarBook Laptop", tur: "PC", fiyat: 38000 }
+    ];
+
+    let mod = "multi", odaId = "ODA-101", oyuncu = "", veri = null, phoneApp = "ana", sayac = 10;
+
+    function modSec(m) {
+      mod = m;
+      document.getElementById("modeSoloBtn").classList.toggle("active", m === "solo");
+      document.getElementById("modeMultiBtn").classList.toggle("active", m === "multi");
     }
 
-    const TL = (v) => "₺" + Math.round(v).toLocaleString("tr-TR");
-    const LOAN_WINDOW_MS = 5 * 60 * 1000;
-    const WORK_COOLDOWN_MS = 5000;
+    function girisYap(tip) {
+      odaId = (document.getElementById("loginRoom").value || "ODA-101").trim();
+      const girilen = (document.getElementById("loginName").value || "").trim();
+      oyuncu = girilen || (tip === "google" ? "GoogleKullanici" : "Misafir_" + Math.floor(100 + Math.random() * 900));
 
-    // Üniversiteler: 5 dakika (300s) ile 25 dakika (1500s) arası
-    const UNIVERSITIES = [
-      { id: "isletme", name: "İşletme & Gastronomi Fak.", fee: 3500, sec: 300 },
-      { id: "lojistik", name: "Denizcilik & Filo Yönetimi", fee: 6500, sec: 480 },
-      { id: "medya", name: "Dijital Medya Fak.", fee: 9500, sec: 660 },
-      { id: "finans", name: "Ekonomi & Finans Fak.", fee: 15000, sec: 900 },
-      { id: "yazilim", name: "Bilgisayar & Yapay Zeka", fee: 24000, sec: 1140 },
-      { id: "insaat", name: "Mimarlık & Şehir Planlama", fee: 32000, sec: 1320 },
-      { id: "tip", name: "Tıp & Sağlık Bilimleri", fee: 45000, sec: 1500 }
-    ];
-
-    // Sadece Şehir Kuryesi bedava; diğerleri diploma + giriş bedeli ister ve kredi limitini belirler
-    const JOBS = [
-      { id: "kurye", name: "Şehir Kuryesi", pay: 240, degree: null, entryFee: 0, loanLimit: 20000 },
-      { id: "barista", name: "Kafe İşletmecisi", pay: 850, degree: "isletme", entryFee: 1800, loanLimit: 65000 },
-      { id: "kaptan", name: "Filo Kaptanı", pay: 1900, degree: "lojistik", entryFee: 4200, loanLimit: 140000 },
-      { id: "yapimci", name: "Stüdyo Yapımcısı", pay: 2900, degree: "medya", entryFee: 6800, loanLimit: 220000 },
-      { id: "analist", name: "Portföy Analisti", pay: 4800, degree: "finans", entryFee: 12000, loanLimit: 420000 },
-      { id: "muhendis", name: "Yazılım Mimarı", pay: 8200, degree: "yazilim", entryFee: 21000, loanLimit: 750000 },
-      { id: "mimar", name: "Baş Mimar", pay: 11500, degree: "insaat", entryFee: 30000, loanLimit: 1100000 },
-      { id: "cerrah", name: "Başhekim Cerrah", pay: 16500, degree: "tip", entryFee: 45000, loanLimit: 1800000 }
-    ];
-
-    const STOCKS = [
-      { code: "ERN", name: "EarnRises Tech", base: 320, price: 320, chg: 0 },
-      { code: "KZB", name: "KuzenBank", base: 180, price: 180, chg: 0 },
-      { code: "TRB", name: "Tropik Enerji", base: 120, price: 120, chg: 0 },
-      { code: "VCR", name: "Vcarya Mobility", base: 260, price: 260, chg: 0 },
-      { code: "KBR", name: "Karabük Çelik", base: 145, price: 145, chg: 0 },
-      { code: "SKY", name: "Skyline Hava", base: 490, price: 490, chg: 0 },
-      { code: "MED", name: "Nova Medikal", base: 610, price: 610, chg: 0 },
-      { code: "EML", name: "Atlas GYO", base: 210, price: 210, chg: 0 },
-      { code: "AIX", name: "Aether AI", base: 880, price: 880, chg: 0 },
-      { code: "DNZ", name: "Ege Lojistik", base: 130, price: 130, chg: 0 },
-      { code: "GLD", name: "Anadolu Maden", base: 410, price: 410, chg: 0 },
-      { code: "STR", name: "Starlight Medya", base: 195, price: 195, chg: 0 },
-      { code: "SAF", name: "Safran Enerji", base: 275, price: 275, chg: 0 },
-      { code: "NEO", name: "NeoFinans", base: 540, price: 540, chg: 0 },
-      { code: "ORB", name: "Orbit Telekom", base: 360, price: 360, chg: 0 },
-      { code: "KRN", name: "Kronos Savunma", base: 920, price: 920, chg: 0 }
-    ];
-
-    const INVEST_ITEMS = [
-      { id: "altin", name: "Gram Altın", base: 2850, price: 2850, chg: 0 },
-      { id: "gumus", name: "Külçe Gümüş", base: 980, price: 980, chg: 0 },
-      { id: "saat", name: "Klasik Saat", base: 19500, price: 19500, chg: 0 },
-      { id: "tablo", name: "Yağlı Boya Tablo", base: 48000, price: 48000, chg: 0 },
-      { id: "koleksiyon", name: "Antika Sikke", base: 85000, price: 85000, chg: 0 }
-    ];
-
-    const TECH_ITEMS = [
-      { id: "p1", name: "EarnPhone S1", type: "phone", base: 2400, price: 2400, chg: 0 },
-      { id: "p2", name: "EarnPhone Pro", type: "phone", base: 9500, price: 9500, chg: 0 },
-      { id: "p3", name: "EarnPhone Ultra", type: "phone", base: 24000, price: 24000, chg: 0 },
-      { id: "p4", name: "Vcarya Fold X", type: "phone", base: 39000, price: 39000, chg: 0 },
-      { id: "p5", name: "EarnPhone Royale 1TB", type: "phone", base: 58000, price: 58000, chg: 0 },
-      { id: "l1", name: "VcarBook Air", type: "pc", base: 16500, price: 16500, chg: 0 },
-      { id: "l2", name: "Apex Studio PC", type: "pc", base: 42000, price: 42000, chg: 0 },
-      { id: "l3", name: "Titan RTX Rig", type: "pc", base: 88000, price: 88000, chg: 0 },
-      { id: "t1", name: "Pad Pro 13", type: "tablet", base: 19000, price: 19000, chg: 0 },
-      { id: "w1", name: "Pulse Watch Ultra", type: "watch", base: 8200, price: 8200, chg: 0 }
-    ];
-
-    const CARS = [
-      { id: "c1", name: "City Sedan 1.4", base: 55000, price: 55000, chg: 0 },
-      { id: "c2", name: "Urban Hatch", base: 88000, price: 88000, chg: 0 },
-      { id: "c3", name: "Eco Hybrid Wagon", base: 124000, price: 124000, chg: 0 },
-      { id: "c4", name: "Terra SUV 4x4", base: 165000, price: 165000, chg: 0 },
-      { id: "c5", name: "Dune Pick-Up", base: 215000, price: 215000, chg: 0 },
-      { id: "c6", name: "Apex GT Coupe", base: 340000, price: 340000, chg: 0 },
-      { id: "c7", name: "Volt Cyber EV", base: 620000, price: 620000, chg: 0 },
-      { id: "c8", name: "Sovereign Limo", base: 1250000, price: 1250000, chg: 0 },
-      { id: "c9", name: "Monza Track RS", base: 1850000, price: 1850000, chg: 0 },
-      { id: "c10", name: "Riviera Cabrio", base: 2400000, price: 2400000, chg: 0 },
-      { id: "c11", name: "Nordic Touring", base: 295000, price: 295000, chg: 0 },
-      { id: "c12", name: "Atlas Cargo Van", base: 190000, price: 190000, chg: 0 },
-      { id: "c13", name: "Helios GT4", base: 3200000, price: 3200000, chg: 0 },
-      { id: "c14", name: "Valkyrie EV", base: 4600000, price: 4600000, chg: 0 },
-      { id: "c15", name: "Heritage Gold", base: 6200000, price: 6200000, chg: 0 },
-      { id: "c16", name: "Metro Compact", base: 42000, price: 42000, chg: 0 },
-      { id: "c17", name: "Safari Cross", base: 148000, price: 148000, chg: 0 },
-      { id: "c18", name: "Hyperion One", base: 9500000, price: 9500000, chg: 0 }
-    ];
-
-    const ESTATES = [
-      { id: "e1", name: "1+1 Mahalle Dairesi", base: 120000, price: 120000, rent: 650, chg: 0 },
-      { id: "e2", name: "2+1 Aile Apartmanı", base: 210000, price: 210000, rent: 1150, chg: 0 },
-      { id: "e3", name: "Merkez Rezidans", base: 290000, price: 290000, rent: 1650, chg: 0 },
-      { id: "e4", name: "Küçük Dükkan", base: 340000, price: 340000, rent: 2050, chg: 0 },
-      { id: "e5", name: "Sahil Yazlığı", base: 640000, price: 640000, rent: 3800, chg: 0 },
-      { id: "e6", name: "Cadde Mağazası", base: 890000, price: 890000, rent: 5100, chg: 0 },
-      { id: "e7", name: "Havuzlu Villa", base: 1450000, price: 1450000, rent: 8900, chg: 0 },
-      { id: "e8", name: "Boğaz Yalı Dairesi", base: 2300000, price: 2300000, rent: 14200, chg: 0 },
-      { id: "e9", name: "Lojistik Deposu", base: 1850000, price: 1850000, rent: 11500, chg: 0 },
-      { id: "e10", name: "Butik Otel", base: 3600000, price: 3600000, rent: 23000, chg: 0 },
-      { id: "e11", name: "Plaza Katı", base: 4900000, price: 4900000, rent: 31500, chg: 0 },
-      { id: "e12", name: "Çiftlik Arazisi", base: 2750000, price: 2750000, rent: 16800, chg: 0 },
-      { id: "e13", name: "Özel Ada Evi", base: 7800000, price: 7800000, rent: 52000, chg: 0 },
-      { id: "e14", name: "Gökyüzü Penthouse", base: 11500000, price: 11500000, rent: 79000, chg: 0 }
-    ];
-
-    const PARTNERS = [
-      { id: "deniz", name: "Deniz", vibe: "Mimar", flirtCost: 1200, marriageCost: 9500 },
-      { id: "mert", name: "Mert", vibe: "Fotoğrafçı", flirtCost: 1500, marriageCost: 11000 },
-      { id: "selin", name: "Selin", vibe: "Doktor", flirtCost: 2400, marriageCost: 18500 },
-      { id: "kaan", name: "Kaan", vibe: "Pilot", flirtCost: 3200, marriageCost: 26000 }
-    ];
-
-    let mode = "solo";
-    let roomCode = "ODA-101";
-    let playerName = "";
-    let phoneApp = "home";
-    let marketSec = 10;
-    let roomState = { players: {}, messages: [] };
-
-    function createDefaultPlayer(name) {
-      return {
-        name,
-        cash: 1000,
-        debt: 0,
-        loan: 0,
-        loanDueAt: 0,
-        prisonUntil: 0,
-        jobId: "kurye",
-        paidJobs: ["kurye"],
-        degrees: [],
-        activeStudy: null,
-        lastWorkAt: 0,
-        tech: [],
-        cars: [],
-        estates: [],
-        stocks: {},
-        invest: {},
-        flirtWith: null,
-        spouse: null,
-        children: [],
-        logs: ["Oyuna ₺1.000 nakit ile başladın."]
-      };
-    }
-
-    function showLoadingThenWelcome() {
-      const overlay = document.getElementById("loadingOverlay");
-      const loader = document.getElementById("loaderStage");
-      const welcome = document.getElementById("welcomeStage");
-      loader.classList.remove("hidden");
-      welcome.classList.add("hidden");
-      overlay.classList.add("open");
+      document.getElementById("loadingOverlay").classList.add("show");
       setTimeout(() => {
-        loader.classList.add("hidden");
-        welcome.classList.remove("hidden");
-      }, 1200);
+        try {
+          const ham = JSON.parse(localStorage.getItem("er_oda_" + odaId) || "null");
+          veri = (ham && typeof ham === "object" && ham.oyuncular && ham.mesajlar) ? ham : { oyuncular: {}, mesajlar: [] };
+        } catch {
+          veri = { oyuncular: {}, mesajlar: [] };
+        }
+
+        if (!veri.oyuncular[oyuncu]) {
+          veri.oyuncular[oyuncu] = {
+            nakit: 1000, borc: 0, krediSonTarih: 0, hapisBitis: 0,
+            meslek: "kurye", diplomalar: [], odenenIsler: ["kurye"], aktifEgitim: null,
+            sonIs: 0, telefonlar: ["EarnPhone Mini"], hisseler: {}, araclar: [], mulkler: [],
+            aile: { durum: "Bekar", cocuk: 0 }, kayitlar: ["₺1.000 başlangıç ile odaya katıldı."]
+          };
+        }
+        kaydet();
+        document.getElementById("loadingOverlay").classList.remove("show");
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("gameScreen").style.display = "grid";
+        document.getElementById("bottomDock").classList.add("show");
+        document.getElementById("welcomeOverlay").classList.add("show");
+        render();
+      }, 900);
     }
 
-    window.closeLoadingOverlay = () => {
-      document.getElementById("loadingOverlay").classList.remove("open");
-    };
+    function kapatHosGeldin() { document.getElementById("welcomeOverlay").classList.remove("show"); }
+    function welcomeOverlayAc() { document.getElementById("welcomeOverlay").classList.add("show"); }
 
-    window.openTutorial = () => {
-      document.getElementById("tutorialModal").classList.add("open");
-    };
-
-    window.openTutorialFromWelcome = () => {
-      closeLoadingOverlay();
-      openTutorial();
-    };
-
-    window.closeTutorial = () => {
-      document.getElementById("tutorialModal").classList.remove("open");
-    };
-
-    function toast(msg) {
-      const wrap = document.getElementById("toastWrap");
-      const el = document.createElement("div");
-      el.className = "toast";
-      el.textContent = msg;
-      wrap.appendChild(el);
-      setTimeout(() => el.remove(), 3400);
+    function cikisYap() {
+      document.getElementById("bottomDock").classList.remove("show");
+      document.getElementById("gameScreen").style.display = "none";
+      document.getElementById("loginScreen").style.display = "flex";
     }
 
-    function saveRoom() {
-      localStorage.setItem("earnrises_room_" + roomCode, JSON.stringify(roomState));
-      if (firebaseReady && rtdb && mode === "multi") {
-        set(ref(rtdb, "rooms/" + roomCode), roomState).catch(() => {});
-      }
+    function kaydet() {
+      if (veri) localStorage.setItem("er_oda_" + odaId, JSON.stringify(veri));
     }
 
-    function attachRoomSync() {
-      const saved = JSON.parse(localStorage.getItem("earnrises_room_" + roomCode) || "null");
-      roomState = saved || { players: {}, messages: [] };
-      if (!roomState.players[playerName]) {
-        roomState.players[playerName] = createDefaultPlayer(playerName);
-      }
-      saveRoom();
-
-      if (firebaseReady && rtdb && mode === "multi") {
-        onValue(ref(rtdb, "rooms/" + roomCode), (snap) => {
-          const val = snap.val();
-          if (val && val.players) {
-            roomState = { players: val.players, messages: val.messages || [] };
-            if (!roomState.players[playerName]) {
-              roomState.players[playerName] = createDefaultPlayer(playerName);
-            }
-            renderAll();
-          }
-        });
-      }
+    function secimAc(sec) {
+      document.querySelectorAll(".dock-btn").forEach(b => b.classList.toggle("active", b.dataset.sec === sec));
+      document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === "sec-" + sec));
+      render();
     }
 
-    function me() {
-      if (!roomState.players[playerName]) {
-        roomState.players[playerName] = createDefaultPlayer(playerName);
-      }
-      return roomState.players[playerName];
+    function aktifKisi() {
+      if (!veri || !veri.oyuncular[oyuncu]) return null;
+      return veri.oyuncular[oyuncu];
     }
 
-    function logEvent(p, text) {
-      p.logs.unshift(text);
-      p.logs = p.logs.slice(0, 30);
-      roomState.messages.unshift({ from: "Sistem", text, at: Date.now() });
-      roomState.messages = roomState.messages.slice(0, 40);
+    function isYap() {
+      const p = aktifKisi(); if (!p) return;
+      if (Date.now() < p.hapisBitis) return alert("Hapisteyken iş yapamazsın.");
+      if (Date.now() < p.sonIs + IS_BEKLEME_MS) return;
+      const is = ISLER.find(x => x.id === p.meslek) || ISLER[0];
+      p.sonIs = Date.now();
+      p.nakit += is.maas;
+      p.kayitlar.unshift(`${is.ad} işinden +${PARA(is.maas)}.`);
+      kaydet(); render();
     }
 
-    window.setMode = (m) => {
-      mode = m;
-      document.getElementById("modeSolo").classList.toggle("border-sky-400/70", m === "solo");
-      document.getElementById("modeSolo").classList.toggle("bg-sky-500/15", m === "solo");
-      document.getElementById("modeMulti").classList.toggle("border-sky-400/70", m === "multi");
-      document.getElementById("modeMulti").classList.toggle("bg-sky-500/15", m === "multi");
-    };
-
-    window.signInWithGoogle = async () => {
-      if (!firebaseReady || !auth || !googleProvider) {
-        toast("Firebase yapılandırması eklenmemiş. Yerel akışla devam ediliyor.");
-        window.enterGame("google-local");
-        return;
-      }
-      try {
-        const res = await signInWithPopup(auth, googleProvider);
-        document.getElementById("playerNameInput").value = res.user.displayName || res.user.email?.split("@")[0] || "";
-        window.enterGame("google");
-      } catch {
-        toast("Google girişi iptal edildi.");
-      }
-    };
-
-    window.enterGuest = () => {
-      const typed = (document.getElementById("playerNameInput").value || "").trim();
-      document.getElementById("playerNameInput").value = typed || "Misafir";
-      window.enterGame("guest");
-    };
-
-    window.enterGame = () => {
-      const typed = (document.getElementById("playerNameInput").value || "").trim();
-      if (!typed) return toast("Lütfen bir oyuncu adı yaz.");
-      playerName = typed;
-      roomCode = mode === "solo" ? "SOLO_" + playerName : ((document.getElementById("roomCodeInput").value || "ODA-101").trim() || "ODA-101");
-      attachRoomSync();
-      document.getElementById("loginView").classList.add("hidden");
-      document.getElementById("gameView").classList.remove("hidden");
-      document.getElementById("bottomDock").classList.remove("hidden");
-      switchPage("markets");
-      showLoadingThenWelcome();
-      renderAll();
-    };
-
-    window.backToLogin = () => {
-      document.getElementById("gameView").classList.add("hidden");
-      document.getElementById("bottomDock").classList.add("hidden");
-      document.getElementById("loginView").classList.remove("hidden");
-    };
-
-    window.switchPage = (page) => {
-      ["summary", "markets", "career", "gallery", "estate", "tech", "family", "bank", "multi"].forEach((p) => {
-        document.getElementById("page-" + p).classList.toggle("hidden", p !== page);
-      });
-      document.querySelectorAll(".dock-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.page === page);
-      });
-    };
-
-    function isInPrison(p) {
-      return (p.prisonUntil || 0) > Date.now();
+    function uniKayit(id) {
+      const p = aktifKisi(), u = UNILER.find(x => x.id === id);
+      if (!p || !u || p.diplomalar.includes(id) || p.aktifEgitim) return;
+      if (p.nakit < u.harc) return alert("Harç için nakit yetersiz.");
+      p.nakit -= u.harc;
+      p.aktifEgitim = { id, bitis: Date.now() + u.sureSn * 1000 };
+      p.kayitlar.unshift(`${u.ad} kaydı yapıldı.`);
+      kaydet(); render();
     }
 
-    function checkLoanAndPrison() {
-      const p = me();
-      const now = Date.now();
-      if (p.loan > 0 && p.loanDueAt > 0 && now >= p.loanDueAt && !isInPrison(p)) {
-        const minutes = Math.min(60, Math.max(10, Math.round(10 + (p.loan / 20000) * 14)));
-        p.prisonUntil = now + minutes * 60 * 1000;
-        p.debt += p.loan;
-        p.loan = 0;
-        p.loanDueAt = 0;
-        logEvent(p, `🚨 Kredi 5 dakikada ödenmedi! ${minutes} dk hapis cezası verildi.`);
-        toast(`🚨 Kredi ödenmedi! ${minutes} dk hapis cezası.`);
-        saveRoom();
+    function isSec(id) {
+      const p = aktifKisi(), is = ISLER.find(x => x.id === id);
+      if (!p || !is) return;
+      if (is.bolum && !p.diplomalar.includes(is.bolum)) return alert("Önce ilgili üniversiteden mezun ol.");
+      if (!p.odenenIsler.includes(id) && is.giris > 0) {
+        if (p.nakit < is.giris) return alert("İşe giriş bedeli yetersiz.");
+        p.nakit -= is.giris;
+        p.odenenIsler.push(id);
       }
+      p.meslek = id;
+      kaydet(); render();
     }
 
-    window.updateLoanSliderReadout = () => {
-      const p = me();
-      const job = JOBS.find((j) => j.id === p.jobId) || JOBS[0];
-      const slider = document.getElementById("loanSlider");
-      slider.max = String(job.loanLimit);
-      if (Number(slider.value) > job.loanLimit) slider.value = String(job.loanLimit);
-      document.getElementById("loanLimitLabel").textContent = TL(job.loanLimit);
-      document.getElementById("loanSliderValue").textContent = TL(Number(slider.value));
-    };
+    function krediSliderGuncelle() {
+      document.getElementById("krediSecili").textContent = PARA(document.getElementById("krediSlider").value);
+    }
 
-    window.takeLoanFromSlider = () => {
-      const p = me();
-      if (isInPrison(p)) return toast("Hapisteyken kredi çekemezsin.");
-      if (p.loan > 0) return toast("Önce mevcut kredini öde.");
-      const job = JOBS.find((j) => j.id === p.jobId) || JOBS[0];
-      const amount = Math.min(job.loanLimit, Math.max(1000, Number(document.getElementById("loanSlider").value || 1000)));
-      p.cash += amount;
-      p.loan = Math.round(amount * 1.15);
-      p.loanDueAt = Date.now() + LOAN_WINDOW_MS;
-      logEvent(p, `💳 ${TL(amount)} kredi çekildi. 5 dk içinde ${TL(p.loan)} ödenmeli!`);
-      toast(`💳 ${TL(amount)} kredi çekildi.`);
-      saveRoom();
-      renderAll();
-    };
+    function krediCek() {
+      const p = aktifKisi(); if (!p) return;
+      const tutar = Number(document.getElementById("krediSlider").value);
+      const is = ISLER.find(x => x.id === p.meslek) || ISLER[0];
+      if (tutar <= 0 || p.borc + tutar > is.krediLimit) return alert("Mesleğinin kredi limitini aşamazsın.");
+      p.nakit += tutar;
+      p.borc += Math.round(tutar * 1.15);
+      p.krediSonTarih = Date.now() + KREDI_SURE_MS;
+      p.kayitlar.unshift(`${PARA(tutar)} kredi çekildi (5 dk içinde öde).`);
+      kaydet(); render();
+    }
 
-    window.payLoan = () => {
-      const p = me();
-      if (p.loan <= 0) return toast("Aktif kredi borcun yok.");
-      const pay = Math.min(p.cash, p.loan);
-      p.cash -= pay;
-      p.loan -= pay;
-      if (p.loan === 0) p.loanDueAt = 0;
-      logEvent(p, `✅ ${TL(pay)} kredi ödemesi yapıldı.`);
-      saveRoom();
-      renderAll();
-    };
+    function krediOde() {
+      const p = aktifKisi(); if (!p || p.borc <= 0) return;
+      const odeme = Math.min(p.nakit, p.borc);
+      p.nakit -= odeme; p.borc -= odeme;
+      if (p.borc === 0) p.krediSonTarih = 0;
+      kaydet(); render();
+    }
 
-    window.payDebt = () => {
-      const p = me();
-      if (!p.debt) return toast("Genel borcun yok.");
-      const pay = Math.min(p.cash, p.debt);
-      p.cash -= pay;
-      p.debt -= pay;
-      logEvent(p, `✅ ${TL(pay)} genel borç ödendi.`);
-      saveRoom();
-      renderAll();
-    };
+    function aileAdim(tip) {
+      const p = aktifKisi(); if (!p) return;
+      if (tip === "flort") p.aile.durum = "Flört Aşamasında";
+      if (tip === "evlen") p.aile.durum = "Evli";
+      if (tip === "cocuk") p.aile.cocuk += 1;
+      kaydet(); render();
+    }
 
-    window.sendBankTabTransfer = () => {
-      const p = me();
-      const to = document.getElementById("bankTabTo")?.value;
-      const amt = Number(document.getElementById("bankTabAmt")?.value || 0);
-      if (!to || to === playerName || amt <= 0) return toast("Geçerli alıcı ve tutar gir.");
-      if (p.cash < amt) return toast("Yetersiz bakiye.");
-      p.cash -= amt;
-      roomState.players[to].cash += amt;
-      logEvent(p, `🏦 ${to} adlı oyuncuya ${TL(amt)} gönderildi.`);
-      logEvent(roomState.players[to], `🏦 ${playerName} sana ${TL(amt)} gönderdi.`);
-      document.getElementById("bankTabAmt").value = "";
-      saveRoom();
-      renderAll();
-    };
+    function hisseIslem(kod, tip) {
+      const p = aktifKisi(), h = BORSA.find(x => x.kod === kod);
+      if (!p || !h) return;
+      const adet = p.hisseler[kod] || 0;
+      if (tip === "al") { if (p.nakit < h.fiyat) return; p.nakit -= h.fiyat; p.hisseler[kod] = adet + 1; }
+      else { if (adet <= 0) return; p.nakit += h.fiyat; p.hisseler[kod] = adet - 1; }
+      kaydet(); render();
+    }
 
-    window.doWork = () => {
-      const p = me();
-      if (isInPrison(p)) return toast("Hapisteyken iş yapamazsın.");
-      const now = Date.now();
-      if (now - (p.lastWorkAt || 0) < WORK_COOLDOWN_MS) return;
-      const job = JOBS.find((j) => j.id === p.jobId) || JOBS[0];
-      p.lastWorkAt = now;
-      const earned = Math.round(job.pay * (1 + (p.children?.length || 0) * 0.04));
-      p.cash += earned;
-      logEvent(p, `💼 ${job.name} olarak +${TL(earned)} kazandın.`);
-      saveRoom();
-      renderAll();
-    };
+    function aracAl(id) {
+      const p = aktifKisi(), a = GALERI.find(x => x.id === id);
+      if (!p || !a || p.nakit < a.fiyat) return;
+      p.nakit -= a.fiyat; p.araclar.push(a.ad); kaydet(); render();
+    }
 
-    window.buyLottery = () => {
-      const p = me();
-      if (isInPrison(p)) return toast("Hapisteyken işlem yapamazsın.");
-      if (p.cash < 250) return toast("Bilet için ₺250 gerekli.");
-      p.cash -= 250;
-      const r = Math.random();
-      if (r < 0.08) { p.cash += 6500; logEvent(p, "🎉 Piyangodan +₺6.500!"); toast("🎉 +₺6.500 ikramiye!"); }
-      else if (r < 0.32) { p.cash += 600; logEvent(p, "🎟️ Amorti: +₺600."); toast("🎟️ +₺600 amorti."); }
-      else { logEvent(p, "🎟️ Piyango çıkmadı."); toast("Bilet çıkmadı."); }
-      saveRoom();
-      renderAll();
-    };
+    function emlakAl(id) {
+      const p = aktifKisi(), e = EMLAK.find(x => x.id === id);
+      if (!p || !e || p.nakit < e.fiyat) return;
+      p.nakit -= e.fiyat; p.mulkler.push(e.ad); kaydet(); render();
+    }
 
-    window.enrollUni = (id) => {
-      const p = me();
-      if (isInPrison(p)) return toast("Hapisteyken kayıt olamazsın.");
-      const u = UNIVERSITIES.find((x) => x.id === id);
-      if (p.degrees.includes(id)) return toast("Bu diploman zaten var.");
-      if (p.activeStudy) return toast("Zaten devam eden eğitimin var.");
-      if (p.cash < u.fee) return toast("Harç için nakit yetersiz.");
-      p.cash -= u.fee;
-      p.activeStudy = { id, endsAt: Date.now() + u.sec * 1000 };
-      logEvent(p, `🎓 ${u.name} harcı (${TL(u.fee)}) ödendi.`);
-      saveRoom();
-      renderAll();
-    };
+    function teknoAl(id) {
+      const p = aktifKisi(), t = TEKNO.find(x => x.id === id);
+      if (!p || !t || p.nakit < t.fiyat) return;
+      p.nakit -= t.fiyat; p.telefonlar.push(t.ad); kaydet(); render();
+    }
 
-    window.selectJob = (id) => {
-      const p = me();
-      if (isInPrison(p)) return toast("Hapisteyken iş değiştiremezsin.");
-      const job = JOBS.find((x) => x.id === id);
-      if (job.degree && !p.degrees.includes(job.degree)) return toast("Önce ilgili üniversiteden mezun olmalısın.");
-      if (!p.paidJobs.includes(job.id) && job.entryFee > 0) {
-        if (p.cash < job.entryFee) return toast(`Giriş bedeli (${TL(job.entryFee)}) yetersiz.`);
-        p.cash -= job.entryFee;
-        p.paidJobs.push(job.id);
-      }
-      p.jobId = job.id;
-      logEvent(p, `💼 Yeni meslek: ${job.name}`);
-      saveRoom();
-      renderAll();
-    };
+    function telefonAc() {
+      const p = aktifKisi(); if (!p || !p.telefonlar.length) return alert("Önce telefon satın al.");
+      document.getElementById("phoneOverlay").classList.add("show");
+      renderPhone();
+    }
 
-    window.tradeStock = (code, side) => {
-      const p = me();
-      const s = STOCKS.find((x) => x.code === code);
-      const qty = p.stocks[code] || 0;
-      if (side === "buy") { if (p.cash < s.price) return toast("Bakiye yetersiz."); p.cash -= s.price; p.stocks[code] = qty + 1; }
-      else { if (qty <= 0) return toast("Elinde hisse yok."); p.cash += s.price; p.stocks[code] = qty - 1; }
-      saveRoom(); renderAll();
-    };
+    function telefonKapat() { document.getElementById("phoneOverlay").classList.remove("show"); }
 
-    window.tradeInvest = (id, side) => {
-      const p = me();
-      const item = INVEST_ITEMS.find((x) => x.id === id);
-      const qty = p.invest[id] || 0;
-      if (side === "buy") { if (p.cash < item.price) return toast("Bakiye yetersiz."); p.cash -= item.price; p.invest[id] = qty + 1; }
-      else { if (qty <= 0) return toast("Elinde yok."); p.cash += item.price; p.invest[id] = qty - 1; }
-      saveRoom(); renderAll();
-    };
+    function transferYap(alici, tutar) {
+      const p = aktifKisi(), t = Number(tutar);
+      if (!p || !veri.oyuncular[alici] || alici === oyuncu || t <= 0 || p.nakit < t) return alert("Transfer yapılamadı.");
+      p.nakit -= t; veri.oyuncular[alici].nakit += t;
+      veri.mesajlar.unshift(`${oyuncu} → ${alici}: ${PARA(t)} gönderdi.`);
+      kaydet(); render(); renderPhone();
+    }
 
-    window.buyTech = (id) => {
-      const p = me();
-      const item = TECH_ITEMS.find((x) => x.id === id);
-      if (p.cash < item.price) return toast("Bakiye yetersiz.");
-      p.cash -= item.price; p.tech.push(item); logEvent(p, `📱 ${item.name} alındı.`); saveRoom(); renderAll();
-    };
-
-    window.buyCar = (id) => {
-      const p = me();
-      const item = CARS.find((x) => x.id === id);
-      if (p.cash < item.price) return toast("Bakiye yetersiz.");
-      p.cash -= item.price; p.cars.push(item.name); logEvent(p, `🚗 ${item.name} alındı.`); saveRoom(); renderAll();
-    };
-
-    window.buyEstate = (id) => {
-      const p = me();
-      const item = ESTATES.find((x) => x.id === id);
-      if (p.cash < item.price) return toast("Bakiye yetersiz.");
-      p.cash -= item.price; p.estates.push(item.id); logEvent(p, `🏠 ${item.name} alındı.`); saveRoom(); renderAll();
-    };
-
-    window.flirtPartner = (id) => {
-      const p = me();
-      const pt = PARTNERS.find((x) => x.id === id);
-      if (p.spouse) return toast("Zaten evlisin.");
-      if (p.cash < pt.flirtCost) return toast("Flört bütçesi yetersiz.");
-      p.cash -= pt.flirtCost; p.flirtWith = pt.id; logEvent(p, `💘 ${pt.name} ile flört başladı.`); saveRoom(); renderAll();
-    };
-
-    window.marryPartner = (id) => {
-      const p = me();
-      const pt = PARTNERS.find((x) => x.id === id);
-      if (p.spouse) return toast("Zaten evlisin.");
-      if (p.flirtWith !== id) return toast("Önce flört aşamasına geç.");
-      if (p.cash < pt.marriageCost) return toast("Düğün bütçesi yetersiz.");
-      p.cash -= pt.marriageCost; p.spouse = pt.name; p.flirtWith = null; logEvent(p, `💍 ${pt.name} ile evlendin!`); saveRoom(); renderAll();
-    };
-
-    window.haveChild = () => {
-      const p = me();
-      if (!p.spouse) return toast("Önce evlenmelisin.");
-      if (p.cash < 6500) return toast("Aile bütçesi yetersiz (₺6.500).");
-      p.cash -= 6500;
-      const names = ["Ada", "Kuzey", "Defne", "Ege", "Lina", "Aras"];
-      const child = names[p.children.length % names.length];
-      p.children.push(child); logEvent(p, `👶 ${child} dünyaya geldi!`); saveRoom(); renderAll();
-    };
-
-    function hasPhone(p) { return (p.tech || []).some((t) => t.type === "phone"); }
-    window.openPhone = () => { if (!hasPhone(me())) return toast("Önce Tekno sekmesinden bir telefon al."); document.getElementById("phoneModal").classList.add("open"); renderPhone(); };
-    window.closePhone = () => { document.getElementById("phoneModal").classList.remove("open"); };
-    window.setPhoneApp = (app) => { phoneApp = app; renderPhone(); };
-
-    window.sendPhoneTransfer = () => {
-      const p = me();
-      const to = document.getElementById("phoneTo")?.value;
-      const amt = Number(document.getElementById("phoneAmt")?.value || 0);
-      if (!to || to === playerName || amt <= 0 || p.cash < amt) return toast("Geçersiz transfer.");
-      p.cash -= amt; roomState.players[to].cash += amt;
-      logEvent(p, `📱 ${to} oyuncusuna ${TL(amt)} gönderildi.`);
-      saveRoom(); renderAll(); renderPhone();
-    };
-
-    window.sendRoomMsg = () => {
-      const inp = document.getElementById("chatInput");
-      const text = (inp?.value || "").trim();
-      if (!text) return;
-      roomState.messages.unshift({ from: playerName, text, at: Date.now() });
-      roomState.messages = roomState.messages.slice(0, 40);
-      inp.value = ""; saveRoom(); renderPhone();
-    };
-
-    function netWorth(p) {
-      let sum = p.cash - (p.debt || 0) - (p.loan || 0);
-      (p.estates || []).forEach((id) => { const e = ESTATES.find((x) => x.id === id); if (e) sum += e.price; });
-      (p.cars || []).forEach((name) => { const c = CARS.find((x) => x.name === name); if (c) sum += c.price * 0.75; });
-      (p.tech || []).forEach((t) => { sum += t.price * 0.6; });
-      Object.entries(p.stocks || {}).forEach(([c, q]) => { const s = STOCKS.find((x) => x.code === c); if (s) sum += s.price * q; });
-      Object.entries(p.invest || {}).forEach(([id, q]) => { const i = INVEST_ITEMS.find((x) => x.id === id); if (i) sum += i.price * q; });
-      return sum;
+    function mesajGonder(metin) {
+      if (!metin || !metin.trim()) return;
+      veri.mesajlar.unshift(`${oyuncu}: ${metin.trim()}`);
+      kaydet(); renderPhone();
     }
 
     function renderPhone() {
-      const p = me();
-      const lastPhone = (p.tech || []).filter((t) => t.type === "phone").slice(-1)[0];
-      document.getElementById("phoneBrand").textContent = lastPhone ? lastPhone.name : "EarnPhone";
-      document.getElementById("phoneClock").textContent = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-      const screen = document.getElementById("phoneScreen");
-      const others = Object.keys(roomState.players).filter((k) => k !== playerName);
-      const job = JOBS.find((j) => j.id === p.jobId) || JOBS[0];
-
-      if (phoneApp === "home") {
-        screen.innerHTML = `<div class="card p-3"><div class="text-xs text-slate-400">EarnOS • ${playerName}</div><div class="text-xl font-extrabold text-emerald-400 mt-1">${TL(p.cash)}</div></div>
-          <div class="grid grid-cols-2 gap-2">
-            <button class="card p-3.5 font-bold text-xs" onclick="setPhoneApp('bank')">🏦 Banka</button>
-            <button class="card p-3.5 font-bold text-xs" onclick="setPhoneApp('contacts')">👥 Kişiler</button>
-            <button class="card p-3.5 font-bold text-xs" onclick="setPhoneApp('chat')">💬 Mesaj</button>
-            <button class="card p-3.5 font-bold text-xs" onclick="setPhoneApp('career')">💼 Kariyer</button>
-          </div>`;
-      } else if (phoneApp === "bank") {
-        screen.innerHTML = `<div class="card p-3 grid gap-2"><div class="font-bold text-xs">🏦 Hızlı Transfer</div>
-          <select id="phoneTo" class="rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs">${others.map((k) => `<option value="${k}">${k}</option>`).join("")}</select>
-          <input id="phoneAmt" type="number" min="1" placeholder="₺ Tutar" class="rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs" />
-          <button class="btn btn-green py-2 text-xs" onclick="sendPhoneTransfer()">Gönder</button></div>`;
-      } else if (phoneApp === "contacts") {
-        screen.innerHTML = `<div class="grid gap-2">${others.length ? others.map((k) => `<div class="card p-2.5 text-xs flex justify-between"><strong>${k}</strong><span class="text-emerald-400">${TL(roomState.players[k].cash)}</span></div>`).join("") : `<div class="card p-3 text-xs text-slate-400">Odada başka oyuncu yok.</div>`}</div>`;
-      } else if (phoneApp === "chat") {
-        screen.innerHTML = `<div class="flex gap-1.5"><input id="chatInput" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs" placeholder="Mesaj yaz..." /><button class="btn btn-blue py-1.5 px-3 text-xs" onclick="sendRoomMsg()">At</button></div>
-          <div class="grid gap-1.5">${roomState.messages.slice(0, 18).map((m) => `<div class="card p-2 text-xs"><strong class="text-sky-300">${m.from}:</strong> ${m.text}</div>`).join("")}</div>`;
+      const p = aktifKisi(); if (!p) return;
+      const el = document.getElementById("phoneScreen");
+      const kisiler = Object.keys(veri.oyuncular).filter(k => k !== oyuncu);
+      if (phoneApp === "banka") {
+        el.innerHTML = `<div class="phone-card"><strong>Banka Transfer</strong><div class="row" style="margin-top:8px;">
+          <select id="phAlici">${kisiler.map(k => `<option value="${k}">${k}</option>`).join("")}</select>
+          <input id="phTutar" type="number" placeholder="₺" style="width:90px;" />
+          <button class="primary" onclick="transferYap(document.getElementById('phAlici').value, document.getElementById('phTutar').value)">Gönder</button>
+        </div></div>`;
+      } else if (phoneApp === "mesaj") {
+        el.innerHTML = `<div class="phone-card"><strong>Oda Mesajları</strong><div class="row" style="margin:8px 0;">
+          <input id="phMsg" placeholder="Mesaj yaz..." style="flex:1;" />
+          <button class="primary" onclick="mesajGonder(document.getElementById('phMsg').value)">Yolla</button>
+        </div>${veri.mesajlar.slice(0, 8).map(m => `<div class="muted" style="margin-top:4px;">${m}</div>`).join("")}</div>`;
+      } else if (phoneApp === "kisiler") {
+        el.innerHTML = `<div class="phone-card"><strong>Kişiler</strong>${kisiler.map(k => `<div class="item" style="margin-top:6px;"><span>${k}</span><span>${PARA(veri.oyuncular[k].nakit)}</span></div>`).join("") || '<div class="muted">Başka oyuncu yok</div>'}</div>`;
       } else {
-        screen.innerHTML = `<div class="card p-3 grid gap-2"><div class="font-bold text-xs">💼 Kariyer Durumu</div><div class="text-xs">Meslek: <strong>${job.name}</strong></div><div class="text-xs">Mezuniyet: <strong>${p.degrees.length}</strong></div><button class="btn btn-green py-2 text-xs" onclick="doWork()">İş Yap (+${TL(job.pay)})</button></div>`;
+        el.innerHTML = `<div class="phone-card"><strong>Nakit:</strong> ${PARA(p.nakit)}<br/><strong>Borç:</strong> ${PARA(p.borc)}<br/><strong>Aile:</strong> ${p.aile.durum} (${p.aile.cocuk} çocuk)</div>`;
       }
     }
 
-    function renderAll() {
-      const p = me();
-      const job = JOBS.find((j) => j.id === p.jobId) || JOBS[0];
-      const now = Date.now();
-      const prisonRem = Math.max(0, Math.ceil(((p.prisonUntil || 0) - now) / 1000));
-      const loanRem = p.loan > 0 ? Math.max(0, Math.ceil(((p.loanDueAt || 0) - now) / 1000)) : 0;
-      const workRem = Math.max(0, Math.ceil(((p.lastWorkAt || 0) + WORK_COOLDOWN_MS - now) / 1000));
+    function render() {
+      const p = aktifKisi(); if (!p) return;
+      const is = ISLER.find(x => x.id === p.meslek) || ISLER[0];
+      const kalanIsSn = Math.max(0, Math.ceil((p.sonIs + IS_BEKLEME_MS - Date.now()) / 1000));
+      const hapisSn = Math.max(0, Math.ceil((p.hapisBitis - Date.now()) / 1000));
+      const krediSn = p.borc > 0 && p.krediSonTarih ? Math.max(0, Math.ceil((p.krediSonTarih - Date.now()) / 1000)) : 0;
 
-      document.getElementById("hudRoom").textContent = roomCode;
-      document.getElementById("hudPlayer").textContent = playerName;
-      document.getElementById("hudJob").textContent = job.name;
-      document.getElementById("hudFamily").textContent = `İlişki: ${p.spouse ? "Evli (" + p.spouse + ")" : p.flirtWith ? "Flört" : "Bekar"} • Çocuk: ${p.children.length} • Telefon: ${hasPhone(p) ? "Var" : "Yok"}`;
+      document.getElementById("metaSatir").textContent = `${mod === "solo" ? "Tek" : "Çoklu"} • Oda: ${odaId} • Oyuncu: ${oyuncu} • İş: ${is.ad}`;
+      document.getElementById("sumNakit").textContent = PARA(p.nakit);
+      document.getElementById("sumBorc").textContent = PARA(p.borc);
+      document.getElementById("sumKrediSure").textContent = krediSn ? `${Math.floor(krediSn/60)}:${String(krediSn%60).padStart(2,"0")}` : "-";
+      document.getElementById("sumHapis").textContent = hapisSn ? `${Math.ceil(hapisSn/60)} dk` : "Yok";
+      document.getElementById("sumBorsa").textContent = `${BORSA[0].kod} ${PARA(BORSA[0].fiyat)} (${BORSA[0].deg >= 0 ? "+" : ""}${BORSA[0].deg}%)`;
 
-      document.getElementById("hudCash").textContent = TL(p.cash);
-      document.getElementById("hudDebt").textContent = TL(p.debt || 0);
-      document.getElementById("hudLoan").textContent = TL(p.loan || 0);
-      document.getElementById("hudLoanTimer").textContent = p.loan > 0 ? `${Math.floor(loanRem / 60)}dk ${loanRem % 60}sn kaldı` : "Vade yok";
-      document.getElementById("hudPrison").textContent = prisonRem > 0 ? `${Math.floor(prisonRem / 60)}dk ${prisonRem % 60}sn` : "Serbest";
-      document.getElementById("hudNet").textContent = TL(netWorth(p));
+      const isBtn = document.getElementById("isBtn");
+      isBtn.disabled = kalanIsSn > 0 || hapisSn > 0;
+      isBtn.textContent = kalanIsSn > 0 ? `İş Yap (${kalanIsSn}s)` : `İş Yap (+${PARA(is.maas)})`;
 
-      const workBtn = document.getElementById("workBtn");
-      workBtn.disabled = prisonRem > 0 || workRem > 0;
-      workBtn.textContent = prisonRem > 0 ? "🔒 Hapistresin" : workRem > 0 ? `💼 Bekle (${workRem}s)` : `💼 İş Yap (+${TL(job.pay)})`;
+      document.getElementById("krediLimitMetin").textContent = `${is.ad} limiti: ${PARA(is.krediLimit)} • Mevcut borç: ${PARA(p.borc)}`;
+      const slider = document.getElementById("krediSlider");
+      slider.max = String(is.krediLimit);
+      if (Number(slider.value) > is.krediLimit) slider.value = String(is.krediLimit);
+      krediSliderGuncelle();
 
-      document.getElementById("miniTicker").innerHTML = STOCKS.slice(0, 8).map((s) =>
-        `<span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-xs shrink-0"><strong>${s.code}</strong> ${TL(s.price)} <span class="${s.chg >= 0 ? "text-emerald-400" : "text-rose-400"}">${s.chg >= 0 ? "▲ +" : "▼ "}${s.chg}%</span></span>`
-      ).join("");
+      document.getElementById("aileDurum").textContent = `Durum: ${p.aile.durum} • Çocuk: ${p.aile.cocuk}`;
+      document.getElementById("kayitListe").innerHTML = p.kayitlar.slice(0, 8).map(x => `<div class="item">${x}</div>`).join("");
 
-      document.getElementById("summaryPortfolio").innerHTML = `
-        <div class="card p-3">Araçlar: <strong>${p.cars.length}</strong> • Mülkler: <strong>${p.estates.length}</strong> • Cihazlar: <strong>${p.tech.length}</strong></div>
-        <div class="card p-3">Diplomalar: <strong>${p.degrees.length ? p.degrees.join(", ") : "Yok"}</strong></div>
-        <div class="card p-3">Kredi Limiti (${job.name}): <strong>${TL(job.loanLimit)}</strong></div>`;
+      document.getElementById("borsaListe").innerHTML = BORSA.map(h => `<div class="item">
+        <div><strong>${h.kod}</strong> ${h.ad} <span class="muted">(${p.hisseler[h.kod] || 0})</span></div>
+        <div class="row"><strong>${PARA(h.fiyat)}</strong><span class="${h.deg >= 0 ? "up" : "down"}">${h.deg >= 0 ? "+" : ""}${h.deg}%</span>
+        <button onclick="hisseIslem('${h.kod}','al')">Al</button><button onclick="hisseIslem('${h.kod}','sat')">Sat</button></div></div>`).join("");
 
-      document.getElementById("logsBox").innerHTML = (p.logs || []).map((l) => `<div class="card px-3 py-2 text-xs text-slate-300">${l}</div>`).join("");
-
-      document.getElementById("stockGrid").innerHTML = STOCKS.map((s) => `
-        <div class="card p-3.5 flex items-center justify-between gap-2">
-          <div>
-            <div class="font-bold text-sm">${s.code} • ${s.name}</div>
-            <div class="text-xs text-slate-400">${TL(s.price)} <span class="${s.chg >= 0 ? "text-emerald-400" : "text-rose-400"} font-bold">${s.chg >= 0 ? "▲ +" : "▼ "}${s.chg}%</span> • Elde: ${p.stocks[s.code] || 0}</div>
-          </div>
-          <div class="flex gap-1.5">
-            <button class="btn btn-green py-1.5 px-2.5 text-xs" onclick="tradeStock('${s.code}','buy')">Al</button>
-            <button class="btn py-1.5 px-2.5 text-xs" onclick="tradeStock('${s.code}','sell')">Sat</button>
-          </div>
-        </div>`).join("");
-
-      document.getElementById("investGrid").innerHTML = INVEST_ITEMS.map((i) => `
-        <div class="card p-3.5 flex items-center justify-between gap-2">
-          <div><div class="font-bold text-sm">${i.name}</div><div class="text-xs text-slate-400">${TL(i.price)} <span class="${i.chg >= 0 ? "text-emerald-400" : "text-rose-400"} font-bold">${i.chg >= 0 ? "▲ +" : "▼ "}${i.chg}%</span> • Elde: ${p.invest[i.id] || 0}</div></div>
-          <div class="flex gap-1.5">
-            <button class="btn btn-green py-1.5 px-2.5 text-xs" onclick="tradeInvest('${i.id}','buy')">Al</button>
-            <button class="btn py-1.5 px-2.5 text-xs" onclick="tradeInvest('${i.id}','sell')">Sat</button>
-          </div>
-        </div>`).join("");
-
-      document.getElementById("uniGrid").innerHTML = UNIVERSITIES.map((u) => {
-        const done = p.degrees.includes(u.id);
-        const studying = p.activeStudy && p.activeStudy.id === u.id;
-        const rem = studying ? Math.max(0, Math.ceil((p.activeStudy.endsAt - now) / 1000)) : 0;
-        return `<div class="card p-3.5 flex items-center justify-between gap-2">
-          <div><div class="font-bold text-sm">${u.name}</div><div class="text-xs text-slate-400">Harç: ${TL(u.fee)} • Süre: ${Math.round(u.sec / 60)} dk</div></div>
-          ${done ? `<span class="text-xs font-bold text-emerald-400">Mezun</span>` : studying ? `<span class="text-xs font-bold text-amber-400">${Math.floor(rem / 60)}:${String(rem % 60).padStart(2, "0")}</span>` : `<button class="btn btn-blue py-1.5 px-3 text-xs" onclick="enrollUni('${u.id}')">Kayıt Ol</button>`}
-        </div>`;
+      document.getElementById("uniListe").innerHTML = UNILER.map(u => {
+        const mezun = p.diplomalar.includes(u.id);
+        const okuyor = p.aktifEgitim && p.aktifEgitim.id === u.id;
+        return `<div class="item"><div><strong>${u.ad}</strong><div class="muted">${Math.round(u.sureSn/60)} dk • Harç: ${PARA(u.harc)}</div></div>
+          ${mezun ? "<span>Mezun</span>" : okuyor ? `<span>${Math.ceil((p.aktifEgitim.bitis-Date.now())/1000)}s</span>` : `<button class="primary" onclick="uniKayit('${u.id}')">Kayıt Ol</button>`}</div>`;
       }).join("");
 
-      document.getElementById("jobGrid").innerHTML = JOBS.map((j) => {
-        const hasDeg = !j.degree || p.degrees.includes(j.degree);
-        const paid = p.paidJobs.includes(j.id);
-        const active = p.jobId === j.id;
-        return `<div class="card p-3.5 flex items-center justify-between gap-2">
-          <div>
-            <div class="font-bold text-sm">${j.name}</div>
-            <div class="text-xs text-slate-400">Maaş: ${TL(j.pay)}/5s • Kredi Limiti: ${TL(j.loanLimit)} • ${j.degree ? "Üni: " + j.degree : "Ücretsiz"} • Giriş: ${paid ? "Ödendi" : TL(j.entryFee)}</div>
-          </div>
-          <button class="btn ${active ? "btn-green" : ""}" ${active || !hasDeg ? "disabled" : ""} onclick="selectJob('${j.id}')">${active ? "Aktif" : !hasDeg ? "Kilitli" : paid ? "Geç" : "Öde & Geç"}</button>
-        </div>`;
+      document.getElementById("isListe").innerHTML = ISLER.map(x => {
+        const sart = !x.bolum || p.diplomalar.includes(x.bolum);
+        return `<div class="item"><div><strong>${x.ad}</strong><div class="muted">Maaş: ${PARA(x.maas)} • Giriş: ${PARA(x.giris)} • Limit: ${PARA(x.krediLimit)}</div></div>
+          <button ${!sart || p.meslek === x.id ? "disabled" : ""} onclick="isSec('${x.id}')">${p.meslek === x.id ? "Aktif" : "Geç"}</button></div>`;
       }).join("");
 
-      document.getElementById("carGrid").innerHTML = CARS.map((c) => `
-        <div class="card p-3.5 flex items-center justify-between gap-2">
-          <div><div class="font-bold text-sm">${c.name}</div><div class="text-xs text-slate-400">${TL(c.price)} <span class="${c.chg >= 0 ? "text-emerald-400" : "text-rose-400"} font-bold">${c.chg >= 0 ? "▲ +" : "▼ "}${c.chg}%</span> • Sahip: ${p.cars.filter((x) => x === c.name).length}</div></div>
-          <button class="btn btn-green py-1.5 px-3 text-xs" onclick="buyCar('${c.id}')">Al</button>
-        </div>`).join("");
+      document.getElementById("galeriListe").innerHTML = GALERI.map(a => `<div class="item">
+        <div><strong>${a.ad}</strong> <span class="muted">(${p.araclar.filter(x => x === a.ad).length})</span></div>
+        <div class="row"><strong>${PARA(a.fiyat)}</strong><span class="${a.deg >= 0 ? "up" : "down"}">${a.deg >= 0 ? "+" : ""}${a.deg}%</span>
+        <button class="primary" onclick="aracAl('${a.id}')">Al</button></div></div>`).join("");
 
-      document.getElementById("estateGrid").innerHTML = ESTATES.map((e) => `
-        <div class="card p-3.5 flex items-center justify-between gap-2">
-          <div><div class="font-bold text-sm">${e.name}</div><div class="text-xs text-slate-400">${TL(e.price)} <span class="${e.chg >= 0 ? "text-emerald-400" : "text-rose-400"} font-bold">${e.chg >= 0 ? "▲ +" : "▼ "}${e.chg}%</span> • Kira: ${TL(e.rent)}/dk</div></div>
-          <button class="btn btn-green py-1.5 px-3 text-xs" onclick="buyEstate('${e.id}')">Al</button>
-        </div>`).join("");
+      document.getElementById("emlakListe").innerHTML = EMLAK.map(e => `<div class="item">
+        <div><strong>${e.ad}</strong><div class="muted">Kira: ${PARA(e.kira)}/dk</div></div>
+        <button class="primary" onclick="emlakAl('${e.id}')">Al (${PARA(e.fiyat)})</button></div>`).join("");
 
-      document.getElementById("techGrid").innerHTML = TECH_ITEMS.map((t) => `
-        <div class="card p-3.5 flex items-center justify-between gap-2">
-          <div><div class="font-bold text-sm">${t.name}</div><div class="text-xs text-slate-400">${t.type} • ${TL(t.price)} <span class="${t.chg >= 0 ? "text-emerald-400" : "text-rose-400"} font-bold">${t.chg >= 0 ? "▲ +" : "▼ "}${t.chg}%</span></div></div>
-          <button class="btn btn-blue py-1.5 px-3 text-xs" onclick="buyTech('${t.id}')">Al</button>
-        </div>`).join("");
+      document.getElementById("teknoListe").innerHTML = TEKNO.map(t => `<div class="item">
+        <div><strong>${t.ad}</strong> <span class="muted">(${t.tur})</span></div>
+        <button class="primary" onclick="teknoAl('${t.id}')">Al (${PARA(t.fiyat)})</button></div>`).join("");
 
-      document.getElementById("datingGrid").innerHTML = PARTNERS.map((pt) => `
-        <div class="card p-3.5 flex items-center justify-between gap-2 flex-wrap">
-          <div><div class="font-bold text-sm">${pt.name} <span class="text-xs text-slate-400">(${pt.vibe})</span></div><div class="text-xs text-slate-400">Flört: ${TL(pt.flirtCost)} • Evlilik: ${TL(pt.marriageCost)}</div></div>
-          <div class="flex gap-1.5">
-            <button class="btn py-1.5 px-2.5 text-xs" ${p.spouse ? "disabled" : ""} onclick="flirtPartner('${pt.id}')">${p.flirtWith === pt.id ? "Flörtte" : "Flört"}</button>
-            <button class="btn btn-amber py-1.5 px-2.5 text-xs" ${p.spouse ? "disabled" : ""} onclick="marryPartner('${pt.id}')">Evlen</button>
-          </div>
-        </div>`).join("");
-
-      document.getElementById("familyCard").innerHTML = `
-        <div class="text-sm">Eş: <strong>${p.spouse || "Yok"}</strong></div>
-        <div class="text-sm">Çocuklar: <strong>${p.children.length ? p.children.join(", ") : "Henüz yok"}</strong></div>
-        <div class="text-xs text-slate-400">Her çocuk iş kazancına +%4 bonus ekler.</div>
-        <button class="btn btn-green" onclick="haveChild()">👶 Çocuk Sahibi Ol (₺6.500)</button>`;
-
-      const others = Object.keys(roomState.players).filter((k) => k !== playerName);
-      document.getElementById("bankTabTo").innerHTML = others.length ? others.map((k) => `<option value="${k}">${k}</option>`).join("") : `<option value="">Odada başka oyuncu yok</option>`;
-
-      document.getElementById("roomPlayersGrid").innerHTML = Object.entries(roomState.players).map(([k, v]) => `
-        <div class="card p-3.5"><div class="font-bold">${k} ${k === playerName ? '<span class="text-sky-300 text-xs">(Sen)</span>' : ''}</div>
-          <div class="text-xs text-slate-400 mt-1">Nakit: ${TL(v.cash)} • Net: ${TL(netWorth(v))}</div></div>`).join("");
-
-      updateLoanSliderReadout();
-      if (document.getElementById("phoneModal").classList.contains("open")) renderPhone();
+      document.getElementById("oyuncuListe").innerHTML = Object.entries(veri.oyuncular).map(([k, v]) => `<div class="item">
+        <div><strong>${k}</strong><div class="muted">Nakit: ${PARA(v.nakit)} • Borç: ${PARA(v.borc)}</div></div></div>`).join("");
     }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key.toLowerCase() === "p" && !document.getElementById("gameView").classList.contains("hidden")) {
-        const modal = document.getElementById("phoneModal");
-        if (modal.classList.contains("open")) closePhone();
-        else openPhone();
-      }
-    });
 
     setInterval(() => {
-      if (document.getElementById("gameView").classList.contains("hidden")) return;
-      checkLoanAndPrison();
-
-      const p = me();
-      if (p.activeStudy && Date.now() >= p.activeStudy.endsAt) {
-        const u = UNIVERSITIES.find((x) => x.id === p.activeStudy.id);
-        if (!p.degrees.includes(u.id)) p.degrees.push(u.id);
-        p.activeStudy = null;
-        logEvent(p, `🎓 ${u.name} diploması alındı!`);
-        toast(`🎓 ${u.name} mezuniyeti tamamlandı!`);
-        saveRoom();
+      sayac -= 1;
+      if (sayac <= 0) {
+        sayac = 10;
+        BORSA.forEach(h => { const d = Number((Math.random()*10-5).toFixed(1)); h.deg = d; h.fiyat = Math.max(50, Math.round(h.fiyat*(1+d/100))); });
+        GALERI.forEach(a => { const d = Number((Math.random()*8-4).toFixed(1)); a.deg = d; a.fiyat = Math.max(Math.round(a.baz*0.7), Math.round(a.fiyat*(1+d/100))); });
       }
+      const s = document.getElementById("piyasaSayac"); if (s) s.textContent = sayac + "s";
 
-      marketSec -= 1;
-      if (marketSec <= 0) {
-        marketSec = 10;
-        const bump = (arr, floorRatio = 0.65) => arr.forEach((item) => {
-          const pct = Number((Math.random() * 14 - 6.8).toFixed(1));
-          item.chg = pct;
-          item.price = Math.max(Math.round(item.base * floorRatio), Math.round(item.price * (1 + pct / 100)));
+      if (veri) {
+        Object.entries(veri.oyuncular).forEach(([k, p]) => {
+          if (p.aktifEgitim && Date.now() >= p.aktifEgitim.bitis) {
+            if (!p.diplomalar.includes(p.aktifEgitim.id)) p.diplomalar.push(p.aktifEgitim.id);
+            p.kayitlar.unshift(`${p.aktifEgitim.id} mezuniyeti tamamlandı.`);
+            p.aktifEgitim = null;
+          }
+          if (p.borc > 0 && p.krediSonTarih && Date.now() >= p.krediSonTarih) {
+            const cezaDk = Math.min(60, Math.max(10, Math.round(p.borc / 2000)));
+            p.hapisBitis = Date.now() + cezaDk * 60 * 1000;
+            p.krediSonTarih = Date.now() + KREDI_SURE_MS;
+            p.kayitlar.unshift(`Kredi ödenmedi: ${cezaDk} dk hapis cezası.`);
+          }
         });
-        bump(STOCKS, 0.35);
-        bump(INVEST_ITEMS, 0.6);
-        bump(CARS, 0.65);
-        bump(ESTATES, 0.7);
-        bump(TECH_ITEMS, 0.65);
+        kaydet();
+        if (document.getElementById("gameScreen").style.display !== "none") render();
       }
-      ["marketCountdown", "galleryCountdown", "estateCountdown", "techCountdown"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = marketSec + "s";
-      });
-      document.getElementById("miniTickerTimer").textContent = `(${marketSec}s)`;
-      renderAll();
     }, 1000);
 
-    setInterval(() => {
-      if (document.getElementById("gameView").classList.contains("hidden")) return;
-      const p = me();
-      const rent = (p.estates || []).reduce((acc, id) => {
-        const e = ESTATES.find((x) => x.id === id);
-        return acc + (e ? e.rent : 0);
-      }, 0);
-      if (rent > 0) {
-        p.cash += rent;
-        logEvent(p, `🏠 Kira geliri: +${TL(rent)}`);
-        saveRoom();
-        renderAll();
+    document.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() === "p" && document.getElementById("gameScreen").style.display !== "none") {
+        const ov = document.getElementById("phoneOverlay");
+        ov.classList.toggle("show");
+        if (ov.classList.contains("show")) renderPhone();
       }
-    }, 60000);
+    });
   </script>
 </body>
 </html>
