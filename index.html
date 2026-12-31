@@ -74,16 +74,21 @@
       color: var(--text); font-weight: 700; cursor: pointer; transition: 0.2s;
     }
     .mode-btn.active { border-color: var(--info); background: #1e3159; box-shadow: 0 0 0 1px var(--info); }
+    .auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .google-btn {
       background: #fff; color: #0f172a; border: none; padding: 12px 14px;
       border-radius: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .google-badge {
+    .apple-btn {
+      background: #05070c; color: #fff; border: 1px solid #3c4d70; padding: 12px 14px;
+      border-radius: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .auth-badge {
       font-size: 12px; padding: 6px 10px; border-radius: 999px;
       background: rgba(34,197,94,0.16); border: 1px solid rgba(34,197,94,0.45); color: #86efac;
       display: none; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .google-badge.show { display: flex; }
+    .auth-badge.show { display: flex; }
 
     .container { max-width: 1320px; margin: 0 auto; display: grid; gap: 14px; }
     .topbar {
@@ -218,16 +223,21 @@
     <div class="login-card">
       <div>
         <h1 style="margin:0 0 4px;">EarnRises Simulator</h1>
-        <div class="muted">Önce Google ile giriş yap; ardından modunu seç, ismini yaz ve oda kimliğini gir.</div>
+        <div class="muted">Google veya Apple ile giriş yap; ardından modunu seç, ismini yaz ve oda kimliğini gir.</div>
       </div>
 
-      <button class="google-btn" id="googleBtn" onclick="googleGiris()">
-        <span>G</span> Google ile Giriş Yap
-      </button>
+      <div class="auth-grid">
+        <button class="google-btn" id="googleBtn" onclick="googleGiris()">
+          <span>G</span> Google ile Giriş
+        </button>
+        <button class="apple-btn" id="appleBtn" onclick="appleGiris()">
+          <span></span> Apple ile Giriş
+        </button>
+      </div>
 
-      <div class="google-badge" id="googleBadge">
-        <span id="googleAccountText">Google bağlı</span>
-        <button style="padding:4px 8px;font-size:11px;" onclick="googleCikis()">Hesap Değiştir</button>
+      <div class="auth-badge" id="authBadge">
+        <span id="authAccountText">Hesap bağlı</span>
+        <button style="padding:4px 8px;font-size:11px;" onclick="hesapCikis()">Hesap Değiştir</button>
       </div>
 
       <div class="mode-grid">
@@ -360,7 +370,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
     import { getDatabase, ref, onValue, update, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
     const firebaseConfig = {
@@ -378,16 +388,18 @@
     const auth = getAuth(app);
     const db = getDatabase(app);
 
-    let googleUser = null, unsubRoom = null;
+    let authUser = null, unsubRoom = null;
 
     onAuthStateChanged(auth, (user) => {
-      googleUser = user;
-      const badge = document.getElementById("googleBadge");
+      authUser = user;
+      const badge = document.getElementById("authBadge");
       const nameInput = document.getElementById("loginName");
       if (user) {
         badge?.classList.add("show");
-        const accEl = document.getElementById("googleAccountText");
-        if (accEl) accEl.textContent = "Google: " + (user.email || user.displayName || user.uid);
+        const providerId = user.providerData?.[0]?.providerId || "hesap";
+        const saglayici = providerId.includes("apple") ? "Apple" : "Google";
+        const accEl = document.getElementById("authAccountText");
+        if (accEl) accEl.textContent = `${saglayici}: ` + (user.email || user.displayName || user.uid);
         if (nameInput && !nameInput.value.trim() && user.displayName) nameInput.value = user.displayName;
       } else {
         badge?.classList.remove("show");
@@ -400,7 +412,19 @@
       try { await signInWithPopup(auth, new GoogleAuthProvider()); }
       catch (e) { if (err) err.textContent = e?.message || "Google girişi başarısız."; }
     };
-    window.googleCikis = async () => { if (auth) await signOut(auth); };
+
+    window.appleGiris = async () => {
+      const err = document.getElementById("loginError");
+      if (err) err.textContent = "";
+      try {
+        const provider = new OAuthProvider("apple.com");
+        provider.addScope("email");
+        provider.addScope("name");
+        await signInWithPopup(auth, provider);
+      } catch (e) { if (err) err.textContent = e?.message || "Apple girişi başarısız."; }
+    };
+
+    window.hesapCikis = async () => { if (auth) await signOut(auth); };
 
     const PARA = (n) => "₺" + Math.round(Number(n) || 0).toLocaleString("tr-TR");
     const IS_BEKLEME_MS = 5000, KREDI_SURE_MS = 5 * 60 * 1000, MAX_COCUK = 3;
@@ -492,13 +516,13 @@
     window.oyunaGir = () => {
       const err = document.getElementById("loginError");
       if (err) err.textContent = "";
-      if (!googleUser) return (err.textContent = "Önce Google ile giriş yapmalısın.");
+      if (!authUser) return (err.textContent = "Önce Google veya Apple ile giriş yapmalısın.");
       const isim = (document.getElementById("loginName")?.value || "").trim();
       if (!isim) return (err.textContent = "Lütfen ismini gir.");
       const girilenOda = (document.getElementById("loginRoom")?.value || "").trim().toUpperCase();
-      odaId = mod === "multi" ? girilenOda : "SOLO-" + googleUser.uid.slice(0, 6);
+      odaId = mod === "multi" ? girilenOda : "SOLO-" + authUser.uid.slice(0, 6);
       if (mod === "multi" && !odaId) return (err.textContent = "Lütfen oda kimliğini gir.");
-      oyuncuKey = googleUser.uid;
+      oyuncuKey = authUser.uid;
 
       document.getElementById("loadingOverlay")?.classList.add("show");
       setTimeout(() => {
